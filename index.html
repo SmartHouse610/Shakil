@@ -1,0 +1,2699 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>বন্ধুমেলা - বাংলা সোশ্যাল মিডিয়া</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Hind Siliguri & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            background-color: #E2E8F0;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Mobile-first centered app frame */
+        #app-shell {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #F4F7FB;
+            position: relative;
+            box-shadow: 0 0 40px rgba(15, 23, 42, 0.09);
+            display: flex;
+            flex-direction: column;
+        }
+        .card-rounded {
+            background: #FFFFFF;
+            border-radius: 1.15rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            border: 1px solid rgba(226, 232, 240, 0.85);
+        }
+        @keyframes popUp {
+            0% { transform: scale(0.88) translateY(8px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .reaction-picker {
+            animation: popUp 0.16s ease-out forwards;
+        }
+        .reaction-btn:hover {
+            transform: scale(1.26) translateY(-4px);
+            transition: transform 0.15s ease;
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.75; }
+            70% { transform: scale(1.18); opacity: 0.2; }
+            100% { transform: scale(1.28); opacity: 0; }
+        }
+        .call-pulse {
+            animation: pulseRing 1.8s infinite;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-[440px] pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Incoming / Active Audio & Video Call Overlay -->
+    <div id="call-overlay" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md z-[85] flex items-center justify-center p-4">
+        <div id="call-card" class="w-full max-w-[420px] rounded-3xl bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 text-white p-5 shadow-2xl"></div>
+    </div>
+
+    <!-- Main View Container -->
+    <div id="main-content" class="flex-1 flex flex-col pb-20"></div>
+
+    <!-- Bottom 5-Tab Navigation Bar -->
+    <nav id="bottom-nav" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white/95 backdrop-blur-md border-t border-slate-200/90 z-40 px-1 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.04)]">
+        <div class="grid grid-cols-5 items-center text-center">
+            <button onclick="navigate('feed')" id="nav-feed" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors text-[#0284C7]">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold mt-0.5">হোম</span>
+            </button>
+            <button onclick="navigate('friends')" id="nav-friends" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors text-slate-500">
+                <i data-lucide="users" class="w-5 h-5"></i>
+                <span id="badge-friends" class="hidden absolute top-1 right-4 bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+                <span class="text-[11px] font-semibold mt-0.5">বন্ধুরা</span>
+            </button>
+            <button onclick="openCreatePostModal()" id="nav-create" class="flex flex-col items-center justify-center py-1">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-[#0284C7] to-[#2563EB] text-white flex items-center justify-center shadow-md shadow-blue-500/30 active:scale-95 transition-transform">
+                    <i data-lucide="plus" class="w-6 h-6"></i>
+                </div>
+                <span class="text-[10px] font-semibold text-[#0284C7] mt-0.5">পোস্ট করুন</span>
+            </button>
+            <button onclick="navigate('notifications')" id="nav-notifications" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors text-slate-500">
+                <i data-lucide="bell" class="w-5 h-5"></i>
+                <span id="badge-notif" class="hidden absolute top-1 right-4 bg-rose-500 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+                <span class="text-[11px] font-semibold mt-0.5">নোটিফিকেশন</span>
+            </button>
+            <button onclick="navigate('menu')" id="nav-menu" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors text-slate-500">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+                <span class="text-[11px] font-semibold mt-0.5">মেনু</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Universal Modal Backdrop -->
+    <div id="modal-backdrop" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div id="modal-box" class="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto shadow-2xl p-5 animate-[popUp_0.2s_ease-out]"></div>
+    </div>
+</div>
+
+<script>
+/**
+ * বন্ধুমেলা (BondhuMela) - Complete Mobile-First Bangla Social Media Platform
+ * - Zero sample users or sample posts (clean slate for real user registration)
+ * - Primary Admin: MD SHAKIL AHMED (md.shakil.ahmed@bondhumela.local)
+ * - Real-time cross-tab sync via BroadcastChannel & localStorage + optional Firebase Realtime DB URL sync
+ * - Audio & Video calling with WebRTC getUserMedia, call timer, mic/cam controls & call history logs
+ */
+
+const STORAGE_KEY = 'bondhumela_preview_state_v3';
+const FIREBASE_CFG_KEY = 'bondhumela_firebase_url_v3';
+const CHANNEL_NAME = 'bondhumela_preview_channel_v3';
+
+const PRIMARY_ADMIN = {
+    name: 'MD SHAKIL AHMED',
+    altBanglaName: 'মোঃ শাকিল আহমেদ',
+    email: 'md.shakil.ahmed@bondhumela.local',
+    role: 'admin'
+};
+
+const REACTIONS = {
+    like: { label: 'লাইক', emoji: '👍', color: 'text-[#0284C7]', bg: 'bg-sky-50' },
+    love: { label: 'লাভ', emoji: '❤️', color: 'text-rose-500', bg: 'bg-rose-50' },
+    haha: { label: 'হাহা', emoji: '😂', color: 'text-amber-500', bg: 'bg-amber-50' },
+    wow:  { label: 'ওয়াও', emoji: '😮', color: 'text-orange-500', bg: 'bg-orange-50' },
+    sad:  { label: 'স্যাড', emoji: '😢', color: 'text-blue-600', bg: 'bg-blue-50' }
+};
+
+// --- UTILITY HELPERS ---
+function toBanglaDigits(num) {
+    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    return String(num).replace(/\d/g, d => bn[d]);
+}
+
+function formatCallDuration(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${toBanglaDigits(String(mins).padStart(2, '0'))}:${toBanglaDigits(String(secs).padStart(2, '0'))}`;
+}
+
+function getAvatarFallback(name) {
+    const initial = name ? name.trim().charAt(0).toUpperCase() : 'ব';
+    return `https://placehold.co/150x150/0284C7/FFFFFF?text=${encodeURIComponent(initial)}`;
+}
+
+function getCoverFallback() {
+    return 'https://placehold.co/900x360/0369A1/E0F2FE?text=%E0%A6%AC%E0%A6%A8%E0%A7%8D%E0%A6%A7%E0%A7%81%E0%A6%AE%E0%A7%87%E0%A6%B2%E0%A6%BE';
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function isAdminIdentity(name = '', email = '', role = '') {
+    if (role === 'admin') return true;
+    const n = name.trim().toLowerCase();
+    const e = email.trim().toLowerCase();
+    return (
+        e === PRIMARY_ADMIN.email.toLowerCase() ||
+        n === PRIMARY_ADMIN.name.toLowerCase() ||
+        n === PRIMARY_ADMIN.altBanglaName.toLowerCase()
+    );
+}
+
+// --- INITIAL CLEAN STATE (NO SAMPLE USERS OR POSTS) ---
+function createEmptyState() {
+    return {
+        currentUserId: null,
+        users: [],
+        posts: [],
+        notifications: [],
+        messages: [],
+        reports: [],
+        callSignals: [],
+        announcement: {
+            text: '🎉 বন্ধুমেলায় স্বাগতম! আপনার প্রিয়জনদের সাথে যুক্ত হোন, পোস্ট শেয়ার করুন এবং অডিও ও ভিডিও কলে কথা বলুন।',
+            authorName: PRIMARY_ADMIN.name,
+            updatedAt: 'এইমাত্র'
+        }
+    };
+}
+
+let state = loadState();
+let firebaseDbUrl = localStorage.getItem(FIREBASE_CFG_KEY) || '';
+let firebasePollTimer = null;
+
+let uiState = {
+    tab: 'feed',          // feed, friends, notifications, menu, profile, chat, search, admin
+    viewingUserId: null,
+    chatPartnerId: null,
+    searchQuery: '',
+    activeReactionPicker: null,
+    replyingToComment: null,
+    adminSubTab: 'overview' // overview, users, posts, reports
+};
+
+let callRuntime = {
+    activeCall: null,
+    localStream: null,
+    micMuted: false,
+    camOff: false,
+    timerInterval: null,
+    ringAudioCtx: null
+};
+
+// Cross-tab synchronization
+const broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+if (broadcastChannel) {
+    broadcastChannel.onmessage = (event) => {
+        if (event.data && event.data.type === 'STATE_UPDATED') {
+            const preservedUserId = state.currentUserId;
+            state = loadState();
+            if (preservedUserId && state.users.some(u => u.id === preservedUserId && !u.isBlocked)) {
+                state.currentUserId = preservedUserId;
+            }
+            checkIncomingCallSignals();
+            renderApp();
+            renderCallOverlay();
+        }
+    };
+}
+
+window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY) {
+        const preservedUserId = state.currentUserId;
+        state = loadState();
+        if (preservedUserId && state.users.some(u => u.id === preservedUserId && !u.isBlocked)) {
+            state.currentUserId = preservedUserId;
+        }
+        checkIncomingCallSignals();
+        renderApp();
+        renderCallOverlay();
+    }
+});
+
+function loadState() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.posts)) {
+                parsed.notifications = parsed.notifications || [];
+                parsed.messages = parsed.messages || [];
+                parsed.reports = parsed.reports || [];
+                parsed.callSignals = parsed.callSignals || [];
+                return parsed;
+            }
+        }
+    } catch (err) {
+        console.error('Load state failed:', err);
+    }
+    const empty = createEmptyState();
+    saveState(empty, false);
+    return empty;
+}
+
+function saveState(customState = state, notifyOtherTabs = true) {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customState));
+        if (notifyOtherTabs && broadcastChannel) {
+            broadcastChannel.postMessage({ type: 'STATE_UPDATED' });
+        }
+        if (firebaseDbUrl) {
+            pushStateToFirebase(customState);
+        }
+    } catch (err) {
+        console.error('Save state failed:', err);
+    }
+}
+
+// Optional Firebase REST Sync (if user configures Firebase Realtime DB URL in Menu)
+async function pushStateToFirebase(dataToSync) {
+    if (!firebaseDbUrl) return;
+    try {
+        const cleanUrl = firebaseDbUrl.replace(/\/$/, '') + '/bondhumela_data.json';
+        const payload = {
+            users: dataToSync.users,
+            posts: dataToSync.posts,
+            notifications: dataToSync.notifications,
+            messages: dataToSync.messages,
+            reports: dataToSync.reports,
+            callSignals: dataToSync.callSignals,
+            announcement: dataToSync.announcement
+        };
+        await fetch(cleanUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+    } catch (_) {}
+}
+
+async function pullStateFromFirebase() {
+    if (!firebaseDbUrl) return;
+    try {
+        const cleanUrl = firebaseDbUrl.replace(/\/$/, '') + '/bondhumela_data.json';
+        const res = await fetch(cleanUrl);
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && Array.isArray(remote.users)) {
+            const myId = state.currentUserId;
+            state.users = remote.users || [];
+            state.posts = remote.posts || [];
+            state.notifications = remote.notifications || [];
+            state.messages = remote.messages || [];
+            state.reports = remote.reports || [];
+            state.callSignals = remote.callSignals || [];
+            if (remote.announcement) state.announcement = remote.announcement;
+            state.currentUserId = myId;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            checkIncomingCallSignals();
+            renderApp();
+            renderCallOverlay();
+        }
+    } catch (_) {}
+}
+
+function startFirebaseSyncLoop() {
+    if (firebasePollTimer) clearInterval(firebasePollTimer);
+    if (firebaseDbUrl) {
+        pullStateFromFirebase();
+        firebasePollTimer = setInterval(pullStateFromFirebase, 3000);
+    }
+}
+
+function getCurrentUser() {
+    if (!state.currentUserId) return null;
+    const u = state.users.find(user => user.id === state.currentUserId);
+    if (!u || u.isBlocked) {
+        state.currentUserId = null;
+        saveState();
+        return null;
+    }
+    if (isAdminIdentity(u.name, u.email, u.role)) {
+        u.role = 'admin';
+        u.isAdmin = true;
+    }
+    return u;
+}
+
+function getUserById(id) {
+    return state.users.find(u => u.id === id);
+}
+
+// --- TOAST NOTIFICATIONS (Replaces alert) ---
+function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    const styles = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+    };
+    toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center justify-between gap-2 pointer-events-auto transition-all duration-300`;
+    toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100 text-xs font-bold px-1">✕</button>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => {
+        if (toast.parentElement) {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+        }
+    }, 3200);
+}
+
+// --- MODAL SYSTEM ---
+function openModal(html) {
+    const backdrop = document.getElementById('modal-backdrop');
+    const box = document.getElementById('modal-box');
+    box.innerHTML = html;
+    backdrop.classList.remove('hidden');
+    lucide.createIcons();
+}
+
+function closeModal() {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+}
+
+document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'modal-backdrop') closeModal();
+});
+
+// --- IMAGE COMPRESSION HELPER (FileReader -> Base64) ---
+function readAndCompressImage(file, maxWidth = 800, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let w = img.width;
+                let h = img.height;
+                if (w > maxWidth) {
+                    h = Math.round((h * maxWidth) / w);
+                    w = maxWidth;
+                }
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
+// --- NAVIGATION ---
+function navigate(tab, params = {}) {
+    uiState.tab = tab;
+    uiState.activeReactionPicker = null;
+    if (params.userId) uiState.viewingUserId = params.userId;
+    if (params.chatPartnerId) uiState.chatPartnerId = params.chatPartnerId;
+
+    if (tab === 'notifications') {
+        const me = getCurrentUser();
+        if (me) {
+            state.notifications.forEach(n => {
+                if (n.userId === me.id) n.read = true;
+            });
+            saveState();
+        }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    renderApp();
+}
+
+// --- AUTHENTICATION SCREEN ---
+let authMode = 'signup';
+
+function renderAuthScreen() {
+    document.getElementById('bottom-nav').classList.add('hidden');
+    const main = document.getElementById('main-content');
+    main.className = 'flex-1 flex flex-col justify-center px-5 py-7 bg-gradient-to-b from-[#E0F2FE] via-[#F4F7FB] to-white';
+
+    main.innerHTML = `
+        <div class="text-center mb-5">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-tr from-[#0284C7] to-[#2563EB] flex items-center justify-center text-white shadow-lg shadow-blue-500/30 mb-3">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-[#0F172A] tracking-tight">বন্ধুমেলা</h1>
+            <p class="text-sm text-slate-600 mt-1">আপনার প্রিয় মানুষদের সাথে যুক্ত হোন, চ্যাট ও কল করুন</p>
+        </div>
+
+        <div class="card-rounded p-5 shadow-md">
+            <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-4">
+                <button onclick="switchAuthMode('signup')" class="py-2 text-sm font-semibold rounded-lg transition-all ${authMode === 'signup' ? 'bg-white text-[#0284C7] shadow-xs' : 'text-slate-600'}">
+                    নতুন অ্যাকাউন্ট খুলুন
+                </button>
+                <button onclick="switchAuthMode('login')" class="py-2 text-sm font-semibold rounded-lg transition-all ${authMode === 'login' ? 'bg-white text-[#0284C7] shadow-xs' : 'text-slate-600'}">
+                    লগইন করুন
+                </button>
+            </div>
+
+            <!-- Google Account Sign Up / Login -->
+            <button onclick="openGoogleAccountModal()" class="w-full py-2.5 px-4 border border-slate-300 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 font-semibold text-slate-700 text-sm mb-3.5 shadow-2xs">
+                <svg class="w-5 h-5" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                </svg>
+                <span>গুগল দিয়ে যুক্ত হোন</span>
+            </button>
+
+            <div class="relative flex py-1.5 items-center mb-3">
+                <div class="flex-grow border-t border-slate-200"></div>
+                <span class="flex-shrink mx-3 text-xs text-slate-400">অথবা ইমেইল ও পাসওয়ার্ড</span>
+                <div class="flex-grow border-t border-slate-200"></div>
+            </div>
+
+            <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+                ${authMode === 'signup' ? `
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">আপনার পূর্ণ নাম</label>
+                    <input type="text" id="auth-name" required placeholder="যেমন: MD SHAKIL AHMED বা প্রিয়জনের নাম" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0284C7] focus:outline-none text-sm bg-slate-50/50">
+                </div>
+                ` : ''}
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ইমেইল ঠিকানা বা নাম</label>
+                    <input type="text" id="auth-email" required placeholder="example@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0284C7] focus:outline-none text-sm bg-slate-50/50">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">পাসওয়ার্ড</label>
+                    <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-[#0284C7] focus:outline-none text-sm bg-slate-50/50">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white font-bold text-sm shadow-md shadow-blue-500/25 hover:opacity-95 active:scale-[0.99] transition-all">
+                    ${authMode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট তৈরি করুন'}
+                </button>
+            </form>
+        </div>
+
+        <!-- Primary Admin One-Click Access Card -->
+        <div class="mt-4 card-rounded p-4 bg-sky-50/90 border-sky-200">
+            <div class="flex items-start gap-2.5">
+                <i data-lucide="shield-check" class="w-5 h-5 text-[#0284C7] shrink-0 mt-0.5"></i>
+                <div class="text-xs text-slate-700 leading-relaxed flex-1">
+                    <p class="font-bold text-slate-900">প্রধান অ্যাডমিন: MD SHAKIL AHMED</p>
+                    <p class="mt-0.5 text-slate-600">কোনো নমুনা ব্যক্তি বা পোস্ট নেই। আপনি অ্যাডমিন হিসেবে প্রবেশ করতে নিচের বাটনে চাপুন, অথবা আপনার প্রিয়জনরা নিজ নিজ অ্যাকাউন্ট খুলুন।</p>
+                    <button onclick="activatePrimaryAdminAccount()" class="mt-2.5 w-full py-2.5 px-3.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-bold text-xs shadow-xs transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="shield" class="w-4 h-4"></i>
+                        <span>MD SHAKIL AHMED (অ্যাডমিন লগইন)</span>
+                    </button>
+                </div>
+            </div>
+            ${state.users.length > 0 ? `
+                <div class="mt-3 pt-2.5 border-t border-sky-200/70 text-[11px] text-slate-600 flex items-center justify-between">
+                    <span>নিবন্ধিত সদস্য: <strong>${toBanglaDigits(state.users.length)}</strong> জন</span>
+                    <button onclick="switchAuthMode('login')" class="text-[#0284C7] font-bold underline">লগইন ট্যাব</button>
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
+function switchAuthMode(mode) {
+    authMode = mode;
+    renderAuthScreen();
+}
+
+function activatePrimaryAdminAccount() {
+    let adminUser = state.users.find(u => isAdminIdentity(u.name, u.email, u.role));
+    if (!adminUser) {
+        adminUser = {
+            id: 'admin_shakil_' + Date.now(),
+            name: PRIMARY_ADMIN.name,
+            email: PRIMARY_ADMIN.email,
+            password: 'admin_access',
+            role: 'admin',
+            isAdmin: true,
+            isBlocked: false,
+            bio: 'বন্ধুমেলা প্ল্যাটফর্মের প্রধান অ্যাডমিন 🛡️',
+            avatar: getAvatarFallback(PRIMARY_ADMIN.name),
+            cover: getCoverFallback(),
+            friends: [],
+            friendRequests: [],
+            blockedUsers: []
+        };
+        state.users.push(adminUser);
+    } else {
+        adminUser.name = PRIMARY_ADMIN.name;
+        adminUser.role = 'admin';
+        adminUser.isAdmin = true;
+        adminUser.isBlocked = false;
+    }
+    state.currentUserId = adminUser.id;
+    state.announcement.authorName = PRIMARY_ADMIN.name;
+    saveState();
+    showToast(`স্বাগতম ${PRIMARY_ADMIN.name}! আপনি অ্যাডমিন হিসেবে লগইন করেছেন।`, 'success');
+    uiState.tab = 'feed';
+    renderApp();
+}
+
+function openGoogleAccountModal() {
+    openModal(`
+        <div>
+            <div class="text-center mb-3">
+                <div class="w-11 h-11 mx-auto bg-sky-50 text-[#0284C7] rounded-full flex items-center justify-center mb-2">
+                    <i data-lucide="user-plus" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">গুগল অ্যাকাউন্ট দিয়ে যুক্ত হোন</h3>
+                <p class="text-xs text-slate-500 mt-0.5">আপনার বা আপনার প্রিয়জনের নাম ও গুগল ইমেইল দিন</p>
+            </div>
+            <form onsubmit="handleGoogleFormSubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">পূর্ণ নাম</label>
+                    <input type="text" id="g-name" required placeholder="যেমন: MD SHAKIL AHMED" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">গুগল ইমেইল</label>
+                    <input type="email" id="g-email" required placeholder="yourname@gmail.com" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">বাতিল</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] text-white text-sm font-bold">চালিয়ে যান</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function handleGoogleFormSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('g-name').value.trim();
+    const email = document.getElementById('g-email').value.trim();
+    if (!name || !email) return;
+    closeModal();
+    loginOrRegisterUser(name, email, 'google_auth');
+}
+
+function handleAuthSubmit(e) {
+    e.preventDefault();
+    const emailOrName = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value.trim();
+
+    if (authMode === 'login') {
+        const user = state.users.find(u =>
+            (u.email.toLowerCase() === emailOrName.toLowerCase() || u.name.toLowerCase() === emailOrName.toLowerCase()) &&
+            u.password === password
+        );
+        if (!user) {
+            showToast('অ্যাকাউন্ট খুঁজে পাওয়া যায়নি বা পাসওয়ার্ড ভুল! নতুন হলে "নতুন অ্যাকাউন্ট খুলুন" ট্যাবে যান।', 'error');
+            return;
+        }
+        if (user.isBlocked) {
+            showToast('এই অ্যাকাউন্টটি অ্যাডমিন কর্তৃক ব্লক করা হয়েছে।', 'error');
+            return;
+        }
+        if (isAdminIdentity(user.name, user.email, user.role)) {
+            user.role = 'admin';
+            user.isAdmin = true;
+        }
+        state.currentUserId = user.id;
+        saveState();
+        uiState.tab = 'feed';
+        showToast(`স্বাগতম, ${user.name}!`, 'success');
+        renderApp();
+    } else {
+        const name = document.getElementById('auth-name').value.trim();
+        if (!name) {
+            showToast('অনুগ্রহ করে আপনার নাম লিখুন।', 'error');
+            return;
+        }
+        if (state.users.some(u => u.email.toLowerCase() === emailOrName.toLowerCase())) {
+            showToast('এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট আছে! লগইন করুন।', 'error');
+            return;
+        }
+        loginOrRegisterUser(name, emailOrName, password);
+    }
+}
+
+function loginOrRegisterUser(name, email, password) {
+    let existing = state.users.find(u => u.email.toLowerCase() === email.toLowerCase());
+    if (existing) {
+        if (existing.isBlocked) {
+            showToast('এই অ্যাকাউন্টটি ব্লক করা হয়েছে।', 'error');
+            return;
+        }
+        if (isAdminIdentity(existing.name, existing.email, existing.role)) {
+            existing.role = 'admin';
+            existing.isAdmin = true;
+        }
+        state.currentUserId = existing.id;
+        saveState();
+        showToast(`স্বাগতম, ${existing.name}!`, 'success');
+        uiState.tab = 'feed';
+        renderApp();
+        return;
+    }
+
+    const adminFlag = isAdminIdentity(name, email, '');
+    const newUser = {
+        id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: adminFlag && name.toLowerCase() !== PRIMARY_ADMIN.altBanglaName.toLowerCase() ? PRIMARY_ADMIN.name : name,
+        email,
+        password,
+        role: adminFlag ? 'admin' : 'user',
+        isAdmin: adminFlag,
+        isBlocked: false,
+        bio: adminFlag ? 'বন্ধুমেলা প্রধান অ্যাডমিন 🛡️' : 'বন্ধুমেলায় যুক্ত হয়েছি 💙',
+        avatar: getAvatarFallback(name),
+        cover: getCoverFallback(),
+        friends: [],
+        friendRequests: [],
+        blockedUsers: []
+    };
+
+    // Auto-connect new user with MD SHAKIL AHMED if admin exists
+    const adminAcc = state.users.find(u => u.isAdmin);
+    if (adminAcc && adminAcc.id !== newUser.id) {
+        newUser.friends.push(adminAcc.id);
+        adminAcc.friends.push(newUser.id);
+    }
+
+    state.users.push(newUser);
+    state.currentUserId = newUser.id;
+    saveState();
+    uiState.tab = 'feed';
+    showToast(`অভিনন্দন ${newUser.name}! আপনার অ্যাকাউন্ট তৈরি হয়েছে।`, 'success');
+    renderApp();
+}
+
+function logoutUser() {
+    endCallSession(false);
+    state.currentUserId = null;
+    saveState();
+    showToast('সফলভাবে লগআউট হয়েছে।', 'info');
+    renderApp();
+}
+
+// --- TOP APP HEADER ---
+function renderTopHeader(title = 'বন্ধুমেলা', showBack = false) {
+    const me = getCurrentUser();
+    return `
+        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 min-w-0">
+                ${showBack ? `
+                    <button onclick="navigate('feed')" class="p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-700 shrink-0">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <h1 class="text-lg font-bold text-slate-800 truncate">${escapeHtml(title)}</h1>
+                ` : `
+                    <div onclick="navigate('feed')" class="flex items-center gap-2 cursor-pointer">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0284C7] to-[#2563EB] text-white flex items-center justify-center shadow-xs">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                        </div>
+                        <span class="text-xl font-bold bg-gradient-to-r from-[#0284C7] to-[#2563EB] bg-clip-text text-transparent">${escapeHtml(title)}</span>
+                    </div>
+                `}
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                ${me && me.isAdmin ? `
+                    <button onclick="navigate('admin')" title="অ্যাডমিন প্যানেল" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-[#0284C7] border border-sky-200 text-xs font-bold flex items-center gap-1">
+                        <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+                        <span>অ্যাডমিন</span>
+                    </button>
+                ` : ''}
+                <button onclick="navigate('search')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#0284C7] flex items-center justify-center transition">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </button>
+                <button onclick="navigate('chat')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-[#0284C7] flex items-center justify-center transition">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+    `;
+}
+
+// --- NEWS FEED VIEW ---
+function renderFeedView() {
+    const me = getCurrentUser();
+    const visiblePosts = state.posts.filter(post => {
+        const author = getUserById(post.authorId);
+        if (!author || author.isBlocked) return false;
+        if (me.blockedUsers.includes(author.id)) return false;
+        if (author.blockedUsers && author.blockedUsers.includes(me.id)) return false;
+        return true;
+    });
+
+    return `
+        ${renderTopHeader('বন্ধুমেলা')}
+
+        <div class="p-3.5 space-y-3.5">
+            <!-- Admin Pinned Announcement Banner -->
+            ${state.announcement && state.announcement.text ? `
+                <div class="rounded-2xl bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white p-4 shadow-md shadow-blue-500/15">
+                    <div class="flex items-start gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="megaphone" class="w-5 h-5 text-white"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">জরুরি ঘোষণা</span>
+                                <span class="text-[11px] text-sky-100">${escapeHtml(state.announcement.updatedAt)}</span>
+                            </div>
+                            <p class="text-sm font-medium mt-1.5 leading-relaxed">${escapeHtml(state.announcement.text)}</p>
+                            <p class="text-[11px] text-sky-100 mt-1">— ${escapeHtml(state.announcement.authorName)}</p>
+                        </div>
+                    </div>
+                </div>
+            ` : ''}
+
+            <!-- Create Post Quick Card -->
+            <div class="card-rounded p-3.5 flex items-center gap-3">
+                <img onclick="navigate('profile', {userId: '${me.id}'})" src="${me.avatar}" onerror="this.src='${getAvatarFallback(me.name)}'" class="w-10 h-10 rounded-full object-cover cursor-pointer border border-slate-200">
+                <button onclick="openCreatePostModal()" class="flex-1 text-left bg-slate-100 hover:bg-slate-200/70 transition rounded-full px-4 py-2.5 text-sm text-slate-500 truncate">
+                    আপনার মনে কী চলছে, ${escapeHtml(me.name)}?
+                </button>
+                <button onclick="openCreatePostModal()" class="p-2.5 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100 transition">
+                    <i data-lucide="image" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Posts Feed -->
+            <div class="space-y-3.5">
+                ${visiblePosts.length === 0 ? `
+                    <div class="card-rounded p-8 text-center space-y-2.5">
+                        <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+                            <i data-lucide="sparkles" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-800">ফিড এখন একদম পরিষ্কার ও প্রস্তুত</h3>
+                        <p class="text-xs text-slate-500">আপনার প্রথম পোস্টটি প্রকাশ করুন অথবা প্রিয়জনদের সাথে যুক্ত হয়ে চ্যাট ও কল করুন।</p>
+                        <div class="pt-1 flex justify-center gap-2">
+                            <button onclick="openCreatePostModal()" class="px-4 py-2 rounded-xl bg-[#0284C7] text-white text-xs font-bold">নতুন পোস্ট করুন</button>
+                            <button onclick="navigate('friends')" class="px-4 py-2 rounded-xl bg-sky-50 text-[#0284C7] text-xs font-bold border border-sky-200">বন্ধু খুঁজুন</button>
+                        </div>
+                    </div>
+                ` : visiblePosts.map(post => renderPostCard(post)).join('')}
+            </div>
+        </div>
+    `;
+}
+
+// --- SINGLE POST CARD ---
+function renderPostCard(post) {
+    const me = getCurrentUser();
+    const author = getUserById(post.authorId);
+    if (!author) return '';
+
+    const myReaction = post.reactions ? post.reactions[me.id] : null;
+    const reactionEntries = Object.entries(post.reactions || {});
+    const totalReactions = reactionEntries.length;
+
+    const reactionCounts = {};
+    reactionEntries.forEach(([, type]) => {
+        reactionCounts[type] = (reactionCounts[type] || 0) + 1;
+    });
+    const topReactionIcons = Object.keys(reactionCounts).slice(0, 3).map(t => REACTIONS[t]?.emoji || '👍').join('');
+
+    const visibleComments = (post.comments || []).filter(c => {
+        const cUser = getUserById(c.authorId);
+        return cUser && !cUser.isBlocked && !me.blockedUsers.includes(cUser.id);
+    });
+
+    const totalCommentCount = visibleComments.reduce((acc, c) => acc + 1 + (c.replies ? c.replies.length : 0), 0);
+
+    return `
+        <article class="card-rounded p-4 transition-all" id="post-${post.id}">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-3">
+                <div onclick="navigate('profile', {userId: '${author.id}'})" class="flex items-center gap-2.5 cursor-pointer">
+                    <img src="${author.avatar}" onerror="this.src='${getAvatarFallback(author.name)}'" class="w-10 h-10 rounded-full object-cover border border-slate-200">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <h3 class="text-sm font-bold text-slate-800 hover:text-[#0284C7]">${escapeHtml(author.name)}</h3>
+                            ${author.isAdmin ? `<span class="text-[10px] bg-sky-100 text-[#0284C7] px-1.5 py-0.5 rounded-full font-bold">অ্যাডমিন</span>` : ''}
+                        </div>
+                        <p class="text-xs text-slate-400">${escapeHtml(post.timestamp)}</p>
+                    </div>
+                </div>
+
+                <button onclick="openPostOptions('${post.id}')" class="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="more-horizontal" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Content -->
+            ${post.content ? `<p class="text-[15px] text-slate-800 leading-relaxed whitespace-pre-line mb-3">${escapeHtml(post.content)}</p>` : ''}
+
+            <!-- Image -->
+            ${post.image ? `
+                <div class="mb-3 rounded-2xl overflow-hidden border border-slate-100 bg-slate-50">
+                    <img src="${post.image}" onerror="this.src='https://placehold.co/800x500/E2E8F0/475569?text=ছবি+লোড+হয়নি'" class="w-full max-h-80 object-cover">
+                </div>
+            ` : ''}
+
+            <!-- Summary -->
+            <div class="flex items-center justify-between text-xs text-slate-500 pb-2.5 border-b border-slate-100">
+                <div class="flex items-center gap-1.5">
+                    ${totalReactions > 0 ? `
+                        <span class="tracking-tighter text-sm">${topReactionIcons}</span>
+                        <span class="font-medium">${toBanglaDigits(totalReactions)} জন রিঅ্যাক্ট করেছেন</span>
+                    ` : `<span>প্রথম রিঅ্যাকশন দিন</span>`}
+                </div>
+                <div>
+                    ${totalCommentCount > 0 ? `<span>${toBanglaDigits(totalCommentCount)} টি মন্তব্য</span>` : ''}
+                </div>
+            </div>
+
+            <!-- Reactions & Comment Buttons -->
+            <div class="relative pt-1.5 grid grid-cols-2 gap-2">
+                ${uiState.activeReactionPicker === post.id ? `
+                    <div class="reaction-picker absolute -top-12 left-0 bg-white border border-slate-200 shadow-xl rounded-full px-2.5 py-1.5 flex items-center gap-2 z-20">
+                        ${Object.entries(REACTIONS).map(([key, item]) => `
+                            <button onclick="setReaction('${post.id}', '${key}')" class="reaction-btn flex flex-col items-center px-1" title="${item.label}">
+                                <span class="text-xl">${item.emoji}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                ` : ''}
+
+                <div class="flex items-center">
+                    <button onclick="toggleDefaultReaction('${post.id}')" oncontextmenu="event.preventDefault(); toggleReactionPicker('${post.id}')" class="flex-1 py-2 px-2 rounded-xl hover:bg-slate-50 flex items-center justify-center gap-1.5 text-sm font-semibold transition ${myReaction ? REACTIONS[myReaction].color + ' ' + REACTIONS[myReaction].bg : 'text-slate-600'}">
+                        <span class="text-base">${myReaction ? REACTIONS[myReaction].emoji : '👍'}</span>
+                        <span>${myReaction ? REACTIONS[myReaction].label : 'লাইক'}</span>
+                    </button>
+                    <button onclick="toggleReactionPicker('${post.id}')" class="p-2 text-slate-400 hover:text-[#0284C7] rounded-xl hover:bg-slate-50" title="অন্যান্য রিঅ্যাকশন">
+                        <i data-lucide="smile-plus" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button onclick="document.getElementById('comment-input-${post.id}').focus()" class="py-2 px-3 rounded-xl hover:bg-slate-50 flex items-center justify-center gap-1.5 text-sm font-semibold text-slate-600 transition">
+                    <i data-lucide="message-square" class="w-4 h-4"></i>
+                    <span>মন্তব্য</span>
+                </button>
+            </div>
+
+            <!-- Comments & Replies -->
+            <div class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+                ${visibleComments.map(comment => {
+                    const cAuthor = getUserById(comment.authorId);
+                    if (!cAuthor) return '';
+                    const isCommentOwner = comment.authorId === me.id;
+                    return `
+                        <div class="space-y-1.5">
+                            <div class="flex items-start gap-2">
+                                <img onclick="navigate('profile', {userId: '${cAuthor.id}'})" src="${cAuthor.avatar}" onerror="this.src='${getAvatarFallback(cAuthor.name)}'" class="w-7 h-7 rounded-full object-cover mt-0.5 cursor-pointer">
+                                <div class="flex-1 bg-slate-100/90 rounded-2xl px-3 py-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span onclick="navigate('profile', {userId: '${cAuthor.id}'})" class="text-xs font-bold text-slate-800 cursor-pointer hover:underline">${escapeHtml(cAuthor.name)}</span>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[10px] text-slate-400">${escapeHtml(comment.timestamp)}</span>
+                                            ${isCommentOwner ? `<button onclick="editCommentPrompt('${post.id}', '${comment.id}')" class="text-[10px] text-[#0284C7] font-semibold">সম্পাদনা</button>` : ''}
+                                            ${(isCommentOwner || me.isAdmin) ? `<button onclick="deleteComment('${post.id}', '${comment.id}')" class="text-[10px] text-rose-500 font-semibold">মুছুন</button>` : ''}
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-slate-700 mt-0.5 leading-relaxed">${escapeHtml(comment.text)}</p>
+                                </div>
+                            </div>
+                            <div class="pl-9 flex items-center gap-3 text-[11px] font-semibold text-slate-500">
+                                <button onclick="startReply('${post.id}', '${comment.id}', '${escapeHtml(cAuthor.name)}')" class="hover:text-[#0284C7]">উত্তর দিন</button>
+                            </div>
+
+                            ${(comment.replies || []).map(reply => {
+                                const rAuthor = getUserById(reply.authorId);
+                                if (!rAuthor) return '';
+                                return `
+                                    <div class="pl-9 flex items-start gap-2">
+                                        <img src="${rAuthor.avatar}" onerror="this.src='${getAvatarFallback(rAuthor.name)}'" class="w-6 h-6 rounded-full object-cover mt-0.5">
+                                        <div class="flex-1 bg-sky-50/80 rounded-2xl px-3 py-1.5">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[11px] font-bold text-slate-800">${escapeHtml(rAuthor.name)}</span>
+                                                <span class="text-[10px] text-slate-400">${escapeHtml(reply.timestamp)}</span>
+                                            </div>
+                                            <p class="text-xs text-slate-700 mt-0.5">${escapeHtml(reply.text)}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }).join('')}
+
+                ${uiState.replyingToComment && uiState.replyingToComment.postId === post.id ? `
+                    <div class="flex items-center justify-between bg-sky-50 px-3 py-1.5 rounded-xl text-xs text-[#0284C7]">
+                        <span><strong>${escapeHtml(uiState.replyingToComment.authorName)}</strong>-এর মন্তব্যের উত্তর দিচ্ছেন...</span>
+                        <button onclick="cancelReply()" class="font-bold">✕</button>
+                    </div>
+                ` : ''}
+
+                <form onsubmit="handleAddComment(event, '${post.id}')" class="flex items-center gap-2 pt-1">
+                    <img src="${me.avatar}" onerror="this.src='${getAvatarFallback(me.name)}'" class="w-7 h-7 rounded-full object-cover">
+                    <input type="text" id="comment-input-${post.id}" placeholder="${uiState.replyingToComment && uiState.replyingToComment.postId === post.id ? 'আপনার উত্তর লিখুন...' : 'একটি মন্তব্য লিখুন...'}" class="flex-1 bg-slate-100 rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#0284C7]">
+                    <button type="submit" class="p-2 rounded-full bg-[#0284C7] text-white hover:bg-sky-700 transition">
+                        <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    </button>
+                </form>
+            </div>
+        </article>
+    `;
+}
+
+// --- POST CREATION, EDITING, REACTIONS, COMMENTS ---
+let tempPostImageBase64 = '';
+
+function openCreatePostModal() {
+    tempPostImageBase64 = '';
+    openModal(`
+        <div>
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-base font-bold text-slate-800">নতুন পোস্ট তৈরি করুন</h3>
+                <button onclick="closeModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600">✕</button>
+            </div>
+            <form onsubmit="handleCreatePost(event)" class="mt-3 space-y-3">
+                <textarea id="new-post-text" rows="4" placeholder="আপনার অনুভূতি বা কথা লিখুন..." class="w-full p-3 border border-slate-200 rounded-2xl text-sm focus:border-[#0284C7] focus:outline-none"></textarea>
+
+                <div class="space-y-2">
+                    <label class="flex items-center justify-center gap-2 w-full py-2.5 px-3 border-2 border-dashed border-sky-200 rounded-xl bg-sky-50/50 text-[#0284C7] text-xs font-bold cursor-pointer hover:bg-sky-50">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>গ্যালারি থেকে ছবি আপলোড করুন</span>
+                        <input type="file" accept="image/*" onchange="handlePostFileSelect(event)" class="hidden">
+                    </label>
+                    <input type="url" id="new-post-image-url" placeholder="অথবা ছবির সরাসরি লিংক (URL) দিন" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs">
+                    <div id="post-image-preview" class="hidden rounded-xl overflow-hidden border border-slate-200 max-h-44"></div>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white font-bold text-sm shadow-md">
+                    পোস্ট প্রকাশ করুন
+                </button>
+            </form>
+        </div>
+    `);
+}
+
+async function handlePostFileSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+        tempPostImageBase64 = await readAndCompressImage(file, 850, 0.78);
+        const preview = document.getElementById('post-image-preview');
+        if (preview) {
+            preview.innerHTML = `<img src="${tempPostImageBase64}" class="w-full max-h-44 object-cover">`;
+            preview.classList.remove('hidden');
+        }
+    } catch (_) {
+        showToast('ছবি প্রসেস করতে সমস্যা হয়েছে।', 'error');
+    }
+}
+
+function handleCreatePost(e) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const content = document.getElementById('new-post-text').value.trim();
+    const urlInput = document.getElementById('new-post-image-url').value.trim();
+    const finalImage = tempPostImageBase64 || urlInput;
+
+    if (!content && !finalImage) {
+        showToast('অনুগ্রহ করে কিছু লিখুন অথবা একটি ছবি যুক্ত করুন।', 'error');
+        return;
+    }
+
+    const newPost = {
+        id: 'p_' + Date.now(),
+        authorId: me.id,
+        content,
+        image: finalImage,
+        timestamp: 'এইমাত্র',
+        reactions: {},
+        comments: []
+    };
+
+    state.posts.unshift(newPost);
+    saveState();
+    closeModal();
+    uiState.tab = 'feed';
+    showToast('আপনার পোস্ট প্রকাশিত হয়েছে!', 'success');
+    renderApp();
+}
+
+function toggleReactionPicker(postId) {
+    uiState.activeReactionPicker = uiState.activeReactionPicker === postId ? null : postId;
+    renderApp();
+}
+
+function toggleDefaultReaction(postId) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    if (!post.reactions) post.reactions = {};
+    if (post.reactions[me.id]) {
+        delete post.reactions[me.id];
+    } else {
+        post.reactions[me.id] = 'like';
+        if (post.authorId !== me.id) {
+            pushNotification(post.authorId, me.id, 'reaction', 'আপনার পোস্টে লাইক দিয়েছেন।', post.id);
+        }
+    }
+    uiState.activeReactionPicker = null;
+    saveState();
+    renderApp();
+}
+
+function setReaction(postId, reactionType) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    if (!post.reactions) post.reactions = {};
+    post.reactions[me.id] = reactionType;
+    uiState.activeReactionPicker = null;
+
+    if (post.authorId !== me.id) {
+        pushNotification(post.authorId, me.id, 'reaction', `আপনার পোস্টে ${REACTIONS[reactionType].label} রিঅ্যাকশন দিয়েছেন।`, post.id);
+    }
+    saveState();
+    renderApp();
+}
+
+function startReply(postId, commentId, authorName) {
+    uiState.replyingToComment = { postId, commentId, authorName };
+    renderApp();
+    const input = document.getElementById(`comment-input-${postId}`);
+    if (input) input.focus();
+}
+
+function cancelReply() {
+    uiState.replyingToComment = null;
+    renderApp();
+}
+
+function handleAddComment(e, postId) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const input = document.getElementById(`comment-input-${postId}`);
+    const text = input.value.trim();
+    if (!text) return;
+
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    if (!post.comments) post.comments = [];
+
+    if (uiState.replyingToComment && uiState.replyingToComment.postId === postId) {
+        const targetComment = post.comments.find(c => c.id === uiState.replyingToComment.commentId);
+        if (targetComment) {
+            if (!targetComment.replies) targetComment.replies = [];
+            targetComment.replies.push({
+                id: 'r_' + Date.now(),
+                authorId: me.id,
+                text,
+                timestamp: 'এইমাত্র'
+            });
+            if (targetComment.authorId !== me.id) {
+                pushNotification(targetComment.authorId, me.id, 'comment', 'আপনার মন্তব্যের উত্তর দিয়েছেন।', post.id);
+            }
+        }
+        uiState.replyingToComment = null;
+    } else {
+        post.comments.push({
+            id: 'c_' + Date.now(),
+            authorId: me.id,
+            text,
+            timestamp: 'এইমাত্র',
+            replies: []
+        });
+        if (post.authorId !== me.id) {
+            pushNotification(post.authorId, me.id, 'comment', 'আপনার পোস্টে মন্তব্য করেছেন।', post.id);
+        }
+    }
+
+    saveState();
+    renderApp();
+}
+
+function editCommentPrompt(postId, commentId) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    const comment = post.comments.find(c => c.id === commentId);
+    if (!comment || comment.authorId !== me.id) return;
+
+    openModal(`
+        <div>
+            <h3 class="text-base font-bold text-slate-800 mb-3">মন্তব্য সম্পাদনা করুন</h3>
+            <form onsubmit="saveEditedComment(event, '${postId}', '${commentId}')" class="space-y-3">
+                <input type="text" id="edit-comment-val" value="${escapeHtml(comment.text)}" required class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">বাতিল</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] text-white text-sm font-bold">সংরক্ষণ</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function saveEditedComment(e, postId, commentId) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    const comment = post?.comments.find(c => c.id === commentId);
+    if (comment && comment.authorId === me.id) {
+        comment.text = document.getElementById('edit-comment-val').value.trim();
+        saveState();
+        showToast('মন্তব্য আপডেট হয়েছে।', 'success');
+    }
+    closeModal();
+    renderApp();
+}
+
+function deleteComment(postId, commentId) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    const comment = post.comments.find(c => c.id === commentId);
+    if (!comment) return;
+    if (comment.authorId !== me.id && !me.isAdmin) {
+        showToast('আপনি অন্যের মন্তব্য মুছতে পারবেন না।', 'error');
+        return;
+    }
+    post.comments = post.comments.filter(c => c.id !== commentId);
+    saveState();
+    showToast('মন্তব্য মুছে ফেলা হয়েছে।', 'info');
+    renderApp();
+}
+
+function openPostOptions(postId) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    const isOwner = post.authorId === me.id;
+
+    openModal(`
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-slate-500 px-2 pb-1">পোস্ট অপশন</h3>
+            ${isOwner ? `
+                <button onclick="openEditPostModal('${post.id}')" class="w-full p-3 rounded-xl hover:bg-slate-50 text-left text-sm font-semibold text-slate-800 flex items-center gap-3">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-[#0284C7]"></i>
+                    <span>পোস্ট সম্পাদনা করুন</span>
+                </button>
+            ` : ''}
+            ${(isOwner || me.isAdmin) ? `
+                <button onclick="deletePost('${post.id}')" class="w-full p-3 rounded-xl hover:bg-rose-50 text-left text-sm font-semibold text-rose-600 flex items-center gap-3">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span>পোস্ট মুছে ফেলুন</span>
+                </button>
+            ` : ''}
+            ${!isOwner ? `
+                <button onclick="openReportModal('post', '${post.id}', '${post.authorId}')" class="w-full p-3 rounded-xl hover:bg-amber-50 text-left text-sm font-semibold text-amber-700 flex items-center gap-3">
+                    <i data-lucide="flag" class="w-4 h-4"></i>
+                    <span>পোস্ট রিপোর্ট করুন</span>
+                </button>
+                <button onclick="blockUser('${post.authorId}')" class="w-full p-3 rounded-xl hover:bg-rose-50 text-left text-sm font-semibold text-rose-600 flex items-center gap-3">
+                    <i data-lucide="ban" class="w-4 h-4"></i>
+                    <span>ব্যবহারকারীকে ব্লক করুন</span>
+                </button>
+            ` : ''}
+            <button onclick="closeModal()" class="w-full py-2.5 mt-2 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">বন্ধ করুন</button>
+        </div>
+    `);
+}
+
+function openEditPostModal(postId) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post || post.authorId !== me.id) return;
+
+    openModal(`
+        <div>
+            <h3 class="text-base font-bold text-slate-800 mb-3">পোস্ট সম্পাদনা করুন</h3>
+            <form onsubmit="saveEditedPost(event, '${post.id}')" class="space-y-3">
+                <textarea id="edit-post-content" rows="4" required class="w-full p-3 border border-slate-200 rounded-xl text-sm">${escapeHtml(post.content)}</textarea>
+                <input type="url" id="edit-post-img" value="${escapeHtml(post.image || '')}" placeholder="ছবির লিংক (ঐচ্ছিক)" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">বাতিল</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] text-white text-sm font-bold">আপডেট করুন</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function saveEditedPost(e, postId) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (post && post.authorId === me.id) {
+        post.content = document.getElementById('edit-post-content').value.trim();
+        post.image = document.getElementById('edit-post-img').value.trim();
+        saveState();
+        showToast('পোস্ট সফলভাবে সম্পাদনা হয়েছে।', 'success');
+    }
+    closeModal();
+    renderApp();
+}
+
+function deletePost(postId) {
+    const me = getCurrentUser();
+    const post = state.posts.find(p => p.id === postId);
+    if (!post) return;
+    if (post.authorId !== me.id && !me.isAdmin) {
+        showToast('আপনার এই পোস্ট মোছার অনুমতি নেই।', 'error');
+        return;
+    }
+    state.posts = state.posts.filter(p => p.id !== postId);
+    saveState();
+    closeModal();
+    showToast('পোস্ট মুছে ফেলা হয়েছে।', 'info');
+    renderApp();
+}
+
+// --- FRIENDS SYSTEM ---
+function renderFriendsView() {
+    const me = getCurrentUser();
+    const requestUsers = me.friendRequests.map(id => getUserById(id)).filter(u => u && !u.isBlocked);
+    const friendUsers = me.friends.map(id => getUserById(id)).filter(u => u && !u.isBlocked && !me.blockedUsers.includes(u.id));
+    const suggestedUsers = state.users.filter(u =>
+        u.id !== me.id &&
+        !u.isBlocked &&
+        !me.friends.includes(u.id) &&
+        !me.friendRequests.includes(u.id) &&
+        !me.blockedUsers.includes(u.id)
+    );
+
+    return `
+        ${renderTopHeader('বন্ধুরা')}
+        <div class="p-3.5 space-y-4">
+            <!-- Incoming Friend Requests -->
+            <div class="card-rounded p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-800">বন্ধুত্বের অনুরোধ</h2>
+                    <span class="text-xs font-bold bg-sky-100 text-[#0284C7] px-2.5 py-0.5 rounded-full">${toBanglaDigits(requestUsers.length)}</span>
+                </div>
+                ${requestUsers.length === 0 ? `
+                    <p class="text-xs text-slate-400 text-center py-3">নতুন কোনো বন্ধুত্বের অনুরোধ নেই।</p>
+                ` : `
+                    <div class="space-y-3">
+                        ${requestUsers.map(u => `
+                            <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100 last:border-0 last:pb-0">
+                                <div onclick="navigate('profile', {userId: '${u.id}'})" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                                    <img src="${u.avatar}" onerror="this.src='${getAvatarFallback(u.name)}'" class="w-11 h-11 rounded-full object-cover">
+                                    <div class="truncate">
+                                        <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(u.name)}</div>
+                                        <div class="text-xs text-slate-400 truncate">${escapeHtml(u.bio)}</div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-1.5 shrink-0">
+                                    <button onclick="acceptFriendRequest('${u.id}')" class="px-3 py-1.5 rounded-xl bg-[#0284C7] text-white text-xs font-bold">গ্রহণ করুন</button>
+                                    <button onclick="rejectFriendRequest('${u.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">বাতিল</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            </div>
+
+            <!-- Other Members -->
+            <div class="card-rounded p-4">
+                <h2 class="text-base font-bold text-slate-800 mb-3">অন্যান্য সদস্য (${toBanglaDigits(suggestedUsers.length)})</h2>
+                ${suggestedUsers.length === 0 ? `
+                    <p class="text-xs text-slate-400 text-center py-3">আপনার প্রিয়জনদের অ্যাকাউন্ট খুলতে বলুন, এখানে দেখা যাবে।</p>
+                ` : `
+                    <div class="space-y-3">
+                        ${suggestedUsers.map(u => {
+                            const alreadySent = u.friendRequests && u.friendRequests.includes(me.id);
+                            return `
+                                <div class="flex items-center justify-between gap-2.5">
+                                    <div onclick="navigate('profile', {userId: '${u.id}'})" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                                        <img src="${u.avatar}" onerror="this.src='${getAvatarFallback(u.name)}'" class="w-11 h-11 rounded-full object-cover">
+                                        <div class="truncate">
+                                            <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(u.name)}</div>
+                                            <div class="text-xs text-slate-400 truncate">${escapeHtml(u.bio)}</div>
+                                        </div>
+                                    </div>
+                                    ${alreadySent ? `
+                                        <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold shrink-0">অনুরোধ পাঠানো হয়েছে</span>
+                                    ` : `
+                                        <button onclick="sendFriendRequest('${u.id}')" class="px-3 py-1.5 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100 text-xs font-bold shrink-0">বন্ধু হন</button>
+                                    `}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `}
+            </div>
+
+            <!-- Friends List with Audio/Video Call & Chat -->
+            <div class="card-rounded p-4">
+                <h2 class="text-base font-bold text-slate-800 mb-3">আপনার প্রিয়জন ও বন্ধুরা (${toBanglaDigits(friendUsers.length)})</h2>
+                ${friendUsers.length === 0 ? `
+                    <p class="text-xs text-slate-400 text-center py-3">এখনও কোনো বন্ধু যুক্ত হয়নি।</p>
+                ` : `
+                    <div class="space-y-3">
+                        ${friendUsers.map(u => `
+                            <div class="flex items-center justify-between gap-2">
+                                <div onclick="navigate('profile', {userId: '${u.id}'})" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                                    <img src="${u.avatar}" onerror="this.src='${getAvatarFallback(u.name)}'" class="w-11 h-11 rounded-full object-cover">
+                                    <div class="truncate">
+                                        <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(u.name)}</div>
+                                        <div class="text-xs text-slate-400 truncate">${escapeHtml(u.bio)}</div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button onclick="startCall('${u.id}', 'audio')" class="p-2 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100" title="অডিও কল">
+                                        <i data-lucide="phone" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="startCall('${u.id}', 'video')" class="p-2 rounded-xl bg-blue-50 text-[#2563EB] hover:bg-blue-100" title="ভিডিও কল">
+                                        <i data-lucide="video" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="navigate('chat', {chatPartnerId: '${u.id}'})" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200" title="মেসেজ">
+                                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            </div>
+        </div>
+    `;
+}
+
+function sendFriendRequest(targetId) {
+    const me = getCurrentUser();
+    const target = getUserById(targetId);
+    if (!target || target.id === me.id) return;
+    if (!target.friendRequests) target.friendRequests = [];
+    if (!target.friendRequests.includes(me.id)) {
+        target.friendRequests.push(me.id);
+        pushNotification(target.id, me.id, 'friend_req', 'আপনাকে বন্ধুত্বের অনুরোধ পাঠিয়েছেন।');
+        saveState();
+        showToast(`${target.name}-কে বন্ধুত্বের অনুরোধ পাঠানো হয়েছে!`, 'success');
+        renderApp();
+    }
+}
+
+function acceptFriendRequest(senderId) {
+    const me = getCurrentUser();
+    const sender = getUserById(senderId);
+    me.friendRequests = me.friendRequests.filter(id => id !== senderId);
+    if (!me.friends.includes(senderId)) me.friends.push(senderId);
+    if (sender && !sender.friends.includes(me.id)) {
+        sender.friends.push(me.id);
+        pushNotification(sender.id, me.id, 'friend_accept', 'আপনার বন্ধুত্বের অনুরোধ গ্রহণ করেছেন।');
+    }
+    saveState();
+    showToast('বন্ধুত্বের অনুরোধ গ্রহণ করা হয়েছে!', 'success');
+    renderApp();
+}
+
+function rejectFriendRequest(senderId) {
+    const me = getCurrentUser();
+    me.friendRequests = me.friendRequests.filter(id => id !== senderId);
+    saveState();
+    showToast('অনুরোধ বাতিল করা হয়েছে।', 'info');
+    renderApp();
+}
+
+// --- PROFILE VIEW & EDITING ---
+function renderProfileView() {
+    const me = getCurrentUser();
+    const targetId = uiState.viewingUserId || me.id;
+    const user = getUserById(targetId);
+
+    if (!user || user.isBlocked || me.blockedUsers.includes(user.id)) {
+        return `
+            ${renderTopHeader('প্রোফাইল', true)}
+            <div class="p-6 text-center">
+                <p class="text-slate-500 text-sm">এই প্রোফাইলটি বর্তমানে প্রদর্শনযোগ্য নয়।</p>
+            </div>
+        `;
+    }
+
+    const isMe = user.id === me.id;
+    const isFriend = me.friends.includes(user.id);
+    const requestSent = user.friendRequests && user.friendRequests.includes(me.id);
+    const userPosts = state.posts.filter(p => p.authorId === user.id);
+
+    return `
+        ${renderTopHeader(user.name, true)}
+        <div class="pb-6">
+            <div class="bg-white border-b border-slate-200 pb-5">
+                <div class="h-40 bg-slate-200 relative overflow-hidden">
+                    <img src="${user.cover}" onerror="this.src='${getCoverFallback()}'" class="w-full h-full object-cover">
+                </div>
+                <div class="px-4 -mt-12 relative">
+                    <div class="flex items-end justify-between gap-2">
+                        <img src="${user.avatar}" onerror="this.src='${getAvatarFallback(user.name)}'" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-md bg-white shrink-0">
+                        ${isMe ? `
+                            <button onclick="openEditProfileModal()" class="px-3.5 py-2 rounded-xl bg-sky-50 text-[#0284C7] font-bold text-xs flex items-center gap-1.5 border border-sky-200">
+                                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                <span>প্রোফাইল সম্পাদনা</span>
+                            </button>
+                        ` : `
+                            <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                                ${isFriend ? `
+                                    <span class="px-2.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">✓ বন্ধু</span>
+                                ` : requestSent ? `
+                                    <span class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">অনুরোধ পাঠানো</span>
+                                ` : `
+                                    <button onclick="sendFriendRequest('${user.id}')" class="px-3 py-2 rounded-xl bg-[#0284C7] text-white text-xs font-bold shadow-xs">বন্ধু হন</button>
+                                `}
+                                <button onclick="startCall('${user.id}', 'audio')" class="p-2 rounded-xl bg-sky-50 text-[#0284C7] border border-sky-200" title="অডিও কল">
+                                    <i data-lucide="phone" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="startCall('${user.id}', 'video')" class="p-2 rounded-xl bg-blue-50 text-[#2563EB] border border-blue-200" title="ভিডিও কল">
+                                    <i data-lucide="video" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="navigate('chat', {chatPartnerId: '${user.id}'})" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">মেসেজ</button>
+                            </div>
+                        `}
+                    </div>
+
+                    <div class="mt-3">
+                        <div class="flex items-center gap-1.5">
+                            <h1 class="text-xl font-bold text-slate-900">${escapeHtml(user.name)}</h1>
+                            ${user.isAdmin ? `<span class="text-xs bg-sky-100 text-[#0284C7] px-2 py-0.5 rounded-full font-bold">অ্যাডমিন</span>` : ''}
+                        </div>
+                        <p class="text-sm text-slate-600 mt-1 leading-relaxed">${escapeHtml(user.bio)}</p>
+
+                        <div class="flex items-center gap-5 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-600">
+                            <div><strong class="text-slate-900 text-sm">${toBanglaDigits(user.friends.length)}</strong> জন বন্ধু</div>
+                            <div><strong class="text-slate-900 text-sm">${toBanglaDigits(userPosts.length)}</strong> টি পোস্ট</div>
+                        </div>
+
+                        ${!isMe ? `
+                            <div class="flex gap-2 mt-3">
+                                <button onclick="openReportModal('user', '${user.id}', '${user.id}')" class="text-xs text-amber-700 bg-amber-50 px-3 py-1.5 rounded-xl font-semibold">রিপোর্ট করুন</button>
+                                <button onclick="blockUser('${user.id}')" class="text-xs text-rose-600 bg-rose-50 px-3 py-1.5 rounded-xl font-semibold">ব্লক করুন</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3.5 space-y-3.5">
+                <h2 class="text-sm font-bold text-slate-700 px-1">পোস্টসমূহ (${toBanglaDigits(userPosts.length)})</h2>
+                ${userPosts.length === 0 ? `
+                    <div class="card-rounded p-6 text-center text-xs text-slate-400">এখনও কোনো পোস্ট করা হয়নি।</div>
+                ` : userPosts.map(p => renderPostCard(p)).join('')}
+            </div>
+        </div>
+    `;
+}
+
+let tempAvatarBase64 = '';
+let tempCoverBase64 = '';
+
+function openEditProfileModal() {
+    const me = getCurrentUser();
+    tempAvatarBase64 = '';
+    tempCoverBase64 = '';
+    openModal(`
+        <div>
+            <h3 class="text-base font-bold text-slate-800 mb-3">প্রোফাইল সম্পাদনা করুন</h3>
+            <form onsubmit="saveProfileChanges(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">আপনার নাম</label>
+                    <input type="text" id="prof-name" value="${escapeHtml(me.name)}" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">বায়ো (পরিচিতি)</label>
+                    <textarea id="prof-bio" rows="2" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm">${escapeHtml(me.bio)}</textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">প্রোফাইল ছবি আপলোড বা লিংক</label>
+                    <div class="flex gap-2">
+                        <label class="px-3 py-2 rounded-xl bg-sky-50 text-[#0284C7] text-xs font-bold cursor-pointer shrink-0">
+                            ছবি বাছাই
+                            <input type="file" accept="image/*" onchange="handleProfileImgSelect(event, 'avatar')" class="hidden">
+                        </label>
+                        <input type="text" id="prof-avatar" value="${escapeHtml(me.avatar)}" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">কভার ছবি আপলোড বা লিংক</label>
+                    <div class="flex gap-2">
+                        <label class="px-3 py-2 rounded-xl bg-sky-50 text-[#0284C7] text-xs font-bold cursor-pointer shrink-0">
+                            কভার বাছাই
+                            <input type="file" accept="image/*" onchange="handleProfileImgSelect(event, 'cover')" class="hidden">
+                        </label>
+                        <input type="text" id="prof-cover" value="${escapeHtml(me.cover)}" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs">
+                    </div>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">বাতিল</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] text-white text-sm font-bold">সংরক্ষণ করুন</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+async function handleProfileImgSelect(event, kind) {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+        const compressed = await readAndCompressImage(file, kind === 'avatar' ? 400 : 850, 0.78);
+        if (kind === 'avatar') {
+            tempAvatarBase64 = compressed;
+            document.getElementById('prof-avatar').value = 'নতুন প্রোফাইল ছবি নির্বাচিত';
+        } else {
+            tempCoverBase64 = compressed;
+            document.getElementById('prof-cover').value = 'নতুন কভার ছবি নির্বাচিত';
+        }
+    } catch (_) {}
+}
+
+function saveProfileChanges(e) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    me.name = document.getElementById('prof-name').value.trim() || me.name;
+    me.bio = document.getElementById('prof-bio').value.trim();
+    me.avatar = tempAvatarBase64 || document.getElementById('prof-avatar').value.trim() || getAvatarFallback(me.name);
+    me.cover = tempCoverBase64 || document.getElementById('prof-cover').value.trim() || getCoverFallback();
+    saveState();
+    closeModal();
+    showToast('প্রোফাইল তথ্য আপডেট করা হয়েছে!', 'success');
+    renderApp();
+}
+
+// --- ONE-TO-ONE CHAT + AUDIO & VIDEO CALLING ---
+function renderChatView() {
+    const me = getCurrentUser();
+    const partnerId = uiState.chatPartnerId;
+
+    if (partnerId) {
+        const partner = getUserById(partnerId);
+        if (!partner || partner.isBlocked || me.blockedUsers.includes(partner.id)) {
+            uiState.chatPartnerId = null;
+            return renderChatView();
+        }
+        // SECURITY: Strictly filter messages ONLY between currentUser and partner
+        const thread = state.messages.filter(m =>
+            (m.senderId === me.id && m.receiverId === partner.id) ||
+            (m.senderId === partner.id && m.receiverId === me.id)
+        );
+
+        return `
+            <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-3 py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 min-w-0">
+                    <button onclick="uiState.chatPartnerId = null; renderApp();" class="p-2 rounded-full hover:bg-slate-100 text-slate-700 shrink-0">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <img onclick="navigate('profile', {userId: '${partner.id}'})" src="${partner.avatar}" onerror="this.src='${getAvatarFallback(partner.name)}'" class="w-9 h-9 rounded-full object-cover cursor-pointer shrink-0">
+                    <div class="truncate">
+                        <h2 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(partner.name)}</h2>
+                        <span class="text-[11px] text-emerald-600 font-medium">● সক্রিয় • 🔒 গোপনীয়</span>
+                    </div>
+                </div>
+
+                <!-- Audio & Video Call Triggers -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button onclick="startCall('${partner.id}', 'audio')" class="p-2.5 rounded-full bg-sky-50 text-[#0284C7] hover:bg-sky-100 transition" title="অডিও কল">
+                        <i data-lucide="phone" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="startCall('${partner.id}', 'video')" class="p-2.5 rounded-full bg-blue-50 text-[#2563EB] hover:bg-blue-100 transition" title="ভিডিও কল">
+                        <i data-lucide="video" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="flex-1 p-3.5 space-y-2.5 overflow-y-auto min-h-[65vh]">
+                <div class="text-center my-2">
+                    <span class="text-[11px] bg-slate-200/70 text-slate-600 px-3 py-1 rounded-full">এই বার্তা ও কলগুলো শুধুমাত্র আপনি ও ${escapeHtml(partner.name)} দেখতে পারবেন</span>
+                </div>
+                ${thread.length === 0 ? `
+                    <div class="text-center py-10 space-y-3">
+                        <p class="text-xs text-slate-400">কথোপকথন শুরু করতে নিচে বার্তা লিখুন অথবা কল করুন!</p>
+                        <div class="flex justify-center gap-2.5">
+                            <button onclick="startCall('${partner.id}', 'audio')" class="px-4 py-2 rounded-xl bg-sky-50 text-[#0284C7] text-xs font-bold flex items-center gap-1.5 border border-sky-200">
+                                <i data-lucide="phone" class="w-3.5 h-3.5"></i> অডিও কল
+                            </button>
+                            <button onclick="startCall('${partner.id}', 'video')" class="px-4 py-2 rounded-xl bg-blue-50 text-[#2563EB] text-xs font-bold flex items-center gap-1.5 border border-blue-200">
+                                <i data-lucide="video" class="w-3.5 h-3.5"></i> ভিডিও কল
+                            </button>
+                        </div>
+                    </div>
+                ` : thread.map(msg => {
+                    const isMine = msg.senderId === me.id;
+                    if (msg.isCallLog) {
+                        return `
+                            <div class="flex justify-center my-1">
+                                <span class="text-[11px] bg-sky-50 text-[#0284C7] border border-sky-100 px-3 py-1 rounded-full font-medium">
+                                    ${msg.callType === 'video' ? '📹' : '📞'} ${escapeHtml(msg.text)} • ${escapeHtml(msg.time)}
+                                </span>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                            <div class="max-w-[78%] px-3.5 py-2.5 rounded-2xl text-sm ${isMine ? 'bg-[#0284C7] text-white rounded-br-xs' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-xs'}">
+                                ${escapeHtml(msg.text)}
+                            </div>
+                            <span class="text-[10px] text-slate-400 mt-0.5 px-1">${escapeHtml(msg.time)}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+
+            <form onsubmit="sendPrivateMessage(event, '${partner.id}')" class="sticky bottom-16 bg-white border-t border-slate-200 p-2.5 flex items-center gap-2">
+                <input type="text" id="chat-msg-input" required placeholder="বার্তা লিখুন..." class="flex-1 bg-slate-100 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:ring-1 focus:ring-[#0284C7]">
+                <button type="submit" class="p-2.5 rounded-full bg-[#0284C7] text-white hover:bg-sky-700 transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        `;
+    }
+
+    const availableUsers = state.users.filter(u => u.id !== me.id && !u.isBlocked && !me.blockedUsers.includes(u.id));
+    return `
+        ${renderTopHeader('মেসেজ ও কল', true)}
+        <div class="p-3.5 space-y-2.5">
+            <div class="card-rounded p-3 bg-sky-50/80 border-sky-100 text-xs text-slate-700 flex items-center gap-2">
+                <i data-lucide="lock" class="w-4 h-4 text-[#0284C7] shrink-0"></i>
+                <span>আপনার সকল বার্তা ও অডিও/ভিডিও কল সম্পূর্ণ গোপনীয় এবং শুধুমাত্র দুজনের মধ্যে সীমাবদ্ধ।</span>
+            </div>
+            ${availableUsers.length === 0 ? `
+                <div class="card-rounded p-8 text-center text-xs text-slate-400">
+                    এখনও অন্য কোনো ব্যবহারকারী অ্যাকাউন্ট খোলেননি। আপনার প্রিয়জনদের অ্যাকাউন্ট খুলতে বলুন!
+                </div>
+            ` : `
+                <div class="card-rounded divide-y divide-slate-100">
+                    ${availableUsers.map(u => {
+                        const thread = state.messages.filter(m =>
+                            (m.senderId === me.id && m.receiverId === u.id) ||
+                            (m.senderId === u.id && m.receiverId === me.id)
+                        );
+                        const lastMsg = thread[thread.length - 1];
+                        return `
+                            <div class="p-3.5 flex items-center justify-between gap-2 hover:bg-slate-50 transition first:rounded-t-2xl last:rounded-b-2xl">
+                                <div onclick="uiState.chatPartnerId = '${u.id}'; renderApp();" class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                                    <img src="${u.avatar}" onerror="this.src='${getAvatarFallback(u.name)}'" class="w-12 h-12 rounded-full object-cover shrink-0">
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between">
+                                            <h3 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(u.name)}</h3>
+                                            <span class="text-[11px] text-slate-400">${lastMsg ? escapeHtml(lastMsg.time) : ''}</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 truncate mt-0.5">${lastMsg ? escapeHtml(lastMsg.text) : 'চ্যাট বা কল করতে ট্যাপ করুন'}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button onclick="startCall('${u.id}', 'audio')" class="p-2 rounded-xl bg-sky-50 text-[#0284C7] hover:bg-sky-100" title="অডিও কল">
+                                        <i data-lucide="phone" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="startCall('${u.id}', 'video')" class="p-2 rounded-xl bg-blue-50 text-[#2563EB] hover:bg-blue-100" title="ভিডিও কল">
+                                        <i data-lucide="video" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `}
+        </div>
+    `;
+}
+
+function sendPrivateMessage(e, receiverId) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const input = document.getElementById('chat-msg-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    state.messages.push({
+        id: 'm_' + Date.now(),
+        senderId: me.id,
+        receiverId,
+        text,
+        time: 'এইমাত্র'
+    });
+    saveState();
+    renderApp();
+}
+
+// --- AUDIO & VIDEO CALLING ENGINE ---
+function playRingtone() {
+    stopRingtone();
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        gain.gain.setValueAtTime(0.03, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        callRuntime.ringAudioCtx = { ctx, osc };
+    } catch (_) {}
+}
+
+function stopRingtone() {
+    if (callRuntime.ringAudioCtx) {
+        try {
+            callRuntime.ringAudioCtx.osc.stop();
+            callRuntime.ringAudioCtx.ctx.close();
+        } catch (_) {}
+        callRuntime.ringAudioCtx = null;
+    }
+}
+
+async function acquireLocalMedia(callType) {
+    const constraints = callType === 'video'
+        ? { audio: true, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } }
+        : { audio: true, video: false };
+
+    try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            return { stream: null, simulated: true };
+        }
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        return { stream, simulated: false };
+    } catch (_) {
+        return { stream: null, simulated: true };
+    }
+}
+
+async function startCall(targetUserId, callType = 'audio') {
+    const me = getCurrentUser();
+    const target = getUserById(targetUserId);
+    if (!target || target.isBlocked || me.blockedUsers.includes(target.id)) {
+        showToast('এই ব্যবহারকারীকে কল করা যাচ্ছে না।', 'error');
+        return;
+    }
+
+    const media = await acquireLocalMedia(callType);
+    callRuntime.localStream = media.stream;
+    callRuntime.micMuted = false;
+    callRuntime.camOff = callType !== 'video';
+
+    const callId = 'call_' + Date.now();
+    callRuntime.activeCall = {
+        id: callId,
+        callerId: me.id,
+        calleeId: target.id,
+        type: callType,
+        status: 'calling',
+        startTime: null,
+        elapsed: 0,
+        simulated: media.simulated
+    };
+
+    state.callSignals.push({
+        id: callId,
+        callerId: me.id,
+        calleeId: target.id,
+        type: callType,
+        status: 'ringing',
+        createdAt: Date.now()
+    });
+    pushNotification(target.id, me.id, 'call', `আপনাকে একটি ${callType === 'video' ? 'ভিডিও' : 'অডিও'} কল করছেন।`);
+    saveState();
+
+    playRingtone();
+    renderCallOverlay();
+    attachLocalVideoElement();
+}
+
+function checkIncomingCallSignals() {
+    const me = getCurrentUser();
+    if (!me) return;
+
+    const incoming = state.callSignals.find(s => s.calleeId === me.id && s.status === 'ringing');
+    if (incoming && (!callRuntime.activeCall || callRuntime.activeCall.id !== incoming.id)) {
+        callRuntime.activeCall = {
+            id: incoming.id,
+            callerId: incoming.callerId,
+            calleeId: incoming.calleeId,
+            type: incoming.type,
+            status: 'incoming',
+            startTime: null,
+            elapsed: 0,
+            simulated: false
+        };
+        playRingtone();
+    }
+
+    if (callRuntime.activeCall && callRuntime.activeCall.callerId === me.id && callRuntime.activeCall.status === 'calling') {
+        const sig = state.callSignals.find(s => s.id === callRuntime.activeCall.id);
+        if (sig && sig.status === 'accepted') {
+            markCallConnected();
+        } else if (sig && sig.status === 'rejected') {
+            showToast('কলটি গ্রহণ করা হয়নি।', 'info');
+            endCallSession(false);
+        }
+    }
+}
+
+async function acceptIncomingCall() {
+    if (!callRuntime.activeCall) return;
+    const callType = callRuntime.activeCall.type;
+    const media = await acquireLocalMedia(callType);
+    callRuntime.localStream = media.stream;
+    callRuntime.activeCall.simulated = media.simulated;
+
+    const sig = state.callSignals.find(s => s.id === callRuntime.activeCall.id);
+    if (sig) sig.status = 'accepted';
+    saveState();
+
+    markCallConnected();
+}
+
+function rejectIncomingCall() {
+    if (!callRuntime.activeCall) return;
+    const sig = state.callSignals.find(s => s.id === callRuntime.activeCall.id);
+    if (sig) sig.status = 'rejected';
+    saveState();
+    endCallSession(false);
+}
+
+function markCallConnected() {
+    if (!callRuntime.activeCall) return;
+    stopRingtone();
+    callRuntime.activeCall.status = 'connected';
+    callRuntime.activeCall.startTime = Date.now();
+    callRuntime.activeCall.elapsed = 0;
+
+    if (callRuntime.timerInterval) clearInterval(callRuntime.timerInterval);
+    callRuntime.timerInterval = setInterval(() => {
+        if (callRuntime.activeCall && callRuntime.activeCall.status === 'connected') {
+            callRuntime.activeCall.elapsed += 1;
+            const timerEl = document.getElementById('call-timer-text');
+            if (timerEl) timerEl.textContent = formatCallDuration(callRuntime.activeCall.elapsed);
+        }
+    }, 1000);
+
+    renderCallOverlay();
+    attachLocalVideoElement();
+}
+
+function toggleMuteMic() {
+    if (!callRuntime.activeCall) return;
+    callRuntime.micMuted = !callRuntime.micMuted;
+    if (callRuntime.localStream) {
+        callRuntime.localStream.getAudioTracks().forEach(t => t.enabled = !callRuntime.micMuted);
+    }
+    renderCallOverlay();
+    attachLocalVideoElement();
+}
+
+function toggleCameraOff() {
+    if (!callRuntime.activeCall || callRuntime.activeCall.type !== 'video') return;
+    callRuntime.camOff = !callRuntime.camOff;
+    if (callRuntime.localStream) {
+        callRuntime.localStream.getVideoTracks().forEach(t => t.enabled = !callRuntime.camOff);
+    }
+    renderCallOverlay();
+    attachLocalVideoElement();
+}
+
+function attachLocalVideoElement() {
+    setTimeout(() => {
+        const vid = document.getElementById('local-video-preview');
+        if (vid && callRuntime.localStream && !callRuntime.camOff) {
+            vid.srcObject = callRuntime.localStream;
+            vid.play().catch(() => {});
+        }
+    }, 30);
+}
+
+function endCallSession(logToChat = true) {
+    stopRingtone();
+    if (callRuntime.timerInterval) {
+        clearInterval(callRuntime.timerInterval);
+        callRuntime.timerInterval = null;
+    }
+    if (callRuntime.localStream) {
+        callRuntime.localStream.getTracks().forEach(track => track.stop());
+        callRuntime.localStream = null;
+    }
+
+    const finishedCall = callRuntime.activeCall;
+    callRuntime.activeCall = null;
+
+    if (finishedCall) {
+        state.callSignals = state.callSignals.filter(s => s.id !== finishedCall.id);
+        if (logToChat && getCurrentUser()) {
+            const durationText = finishedCall.elapsed > 0 ? ` (${formatCallDuration(finishedCall.elapsed)})` : '';
+            state.messages.push({
+                id: 'm_' + Date.now(),
+                senderId: finishedCall.callerId,
+                receiverId: finishedCall.calleeId,
+                text: `${finishedCall.type === 'video' ? 'ভিডিও কল' : 'অডিও কল'} সম্পন্ন হয়েছে${durationText}`,
+                time: 'এইমাত্র',
+                isCallLog: true,
+                callType: finishedCall.type
+            });
+        }
+        saveState();
+    }
+
+    renderCallOverlay();
+    renderApp();
+}
+
+function renderCallOverlay() {
+    const overlay = document.getElementById('call-overlay');
+    const card = document.getElementById('call-card');
+    const me = getCurrentUser();
+
+    if (!callRuntime.activeCall || !me) {
+        overlay.classList.add('hidden');
+        card.innerHTML = '';
+        return;
+    }
+
+    const call = callRuntime.activeCall;
+    const otherId = call.callerId === me.id ? call.calleeId : call.callerId;
+    const otherUser = getUserById(otherId) || { name: 'ব্যবহারকারী', avatar: getAvatarFallback('ব') };
+    const isVideo = call.type === 'video';
+
+    overlay.classList.remove('hidden');
+
+    card.innerHTML = `
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-4">
+            <span class="px-2.5 py-1 rounded-full bg-white/10 text-sky-300 font-semibold">
+                ${isVideo ? '📹 ভিডিও কল' : '📞 অডিও কল'}
+            </span>
+            <span>🔒 সুরক্ষিত সংযোগ</span>
+        </div>
+
+        <div class="relative rounded-2xl bg-slate-800/90 border border-slate-700/80 overflow-hidden flex flex-col items-center justify-center min-h-[260px] mb-5">
+            ${isVideo && call.status === 'connected' && callRuntime.localStream && !callRuntime.camOff ? `
+                <video id="local-video-preview" autoplay muted playsinline class="w-full h-64 object-cover"></video>
+                <div class="absolute bottom-2.5 left-2.5 bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-full text-[11px] font-medium">
+                    আপনি (${escapeHtml(me.name)})
+                </div>
+            ` : `
+                <div class="relative flex items-center justify-center my-4">
+                    ${call.status !== 'connected' ? `<div class="call-pulse absolute w-28 h-28 rounded-full bg-[#0284C7]/40"></div>` : ''}
+                    <img src="${otherUser.avatar}" onerror="this.src='${getAvatarFallback(otherUser.name)}'" class="w-24 h-24 rounded-full object-cover border-4 border-[#0284C7] relative z-10">
+                </div>
+                <h2 class="text-lg font-bold text-white mt-1">${escapeHtml(otherUser.name)}</h2>
+                <p class="text-xs text-sky-300 mt-1 font-medium">
+                    ${call.status === 'incoming' ? `${isVideo ? 'ভিডিও' : 'অডিও'} কল আসছে...` : ''}
+                    ${call.status === 'calling' ? 'কল করা হচ্ছে...' : ''}
+                    ${call.status === 'connected' ? `<span id="call-timer-text">${formatCallDuration(call.elapsed)}</span>` : ''}
+                </p>
+                ${call.simulated && call.status === 'connected' ? `
+                    <span class="mt-2 text-[10px] bg-amber-500/20 text-amber-200 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
+                        সিমুলেটেড অডিও/ভিডিও মোড
+                    </span>
+                ` : ''}
+            `}
+        </div>
+
+        ${call.status === 'incoming' ? `
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="rejectIncomingCall()" class="py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="phone-off" class="w-4 h-4"></i>
+                    <span>কাটুন</span>
+                </button>
+                <button onclick="acceptIncomingCall()" class="py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="phone-incoming" class="w-4 h-4"></i>
+                    <span>রিসিভ করুন</span>
+                </button>
+            </div>
+        ` : `
+            <div class="flex items-center justify-center gap-3">
+                <button onclick="toggleMuteMic()" class="w-12 h-12 rounded-2xl ${callRuntime.micMuted ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white'} flex items-center justify-center transition" title="মাইক">
+                    <i data-lucide="${callRuntime.micMuted ? 'mic-off' : 'mic'}" class="w-5 h-5"></i>
+                </button>
+                ${isVideo ? `
+                    <button onclick="toggleCameraOff()" class="w-12 h-12 rounded-2xl ${callRuntime.camOff ? 'bg-amber-500 text-white' : 'bg-white/10 hover:bg-white/20 text-white'} flex items-center justify-center transition" title="ক্যামেরা">
+                        <i data-lucide="${callRuntime.camOff ? 'video-off' : 'video'}" class="w-5 h-5"></i>
+                    </button>
+                ` : ''}
+                ${call.status === 'calling' ? `
+                    <button onclick="markCallConnected()" class="px-3.5 h-12 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold transition">
+                        সংযুক্ত করুন
+                    </button>
+                ` : ''}
+                <button onclick="endCallSession(true)" class="w-14 h-12 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-lg transition" title="কল শেষ করুন">
+                    <i data-lucide="phone-off" class="w-5 h-5"></i>
+                </button>
+            </div>
+        `}
+    `;
+
+    lucide.createIcons();
+}
+
+// --- NOTIFICATIONS VIEW ---
+function pushNotification(userId, actorId, type, text, postId = null) {
+    state.notifications.unshift({
+        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        userId,
+        actorId,
+        type,
+        text,
+        postId,
+        read: false,
+        time: 'এইমাত্র'
+    });
+}
+
+function renderNotificationsView() {
+    const me = getCurrentUser();
+    const myNotifs = state.notifications.filter(n => n.userId === me.id);
+
+    return `
+        ${renderTopHeader('নোটিফিকেশন')}
+        <div class="p-3.5">
+            <div class="card-rounded divide-y divide-slate-100">
+                ${myNotifs.length === 0 ? `
+                    <div class="p-8 text-center text-xs text-slate-400">কোনো নোটিফিকেশন নেই।</div>
+                ` : myNotifs.map(n => {
+                    const actor = getUserById(n.actorId);
+                    if (!actor) return '';
+                    return `
+                        <div onclick="${n.type === 'friend_req' ? `navigate('friends')` : n.type === 'call' ? `navigate('chat', {chatPartnerId: '${actor.id}'})` : `navigate('feed')`}" class="p-3.5 flex items-center gap-3 cursor-pointer hover:bg-sky-50/40 transition first:rounded-t-2xl last:rounded-b-2xl">
+                            <img src="${actor.avatar}" onerror="this.src='${getAvatarFallback(actor.name)}'" class="w-11 h-11 rounded-full object-cover">
+                            <div class="flex-1">
+                                <p class="text-xs text-slate-800 leading-relaxed">
+                                    <strong class="font-bold">${escapeHtml(actor.name)}</strong> ${escapeHtml(n.text)}
+                                </p>
+                                <span class="text-[11px] text-[#0284C7] font-medium">${escapeHtml(n.time)}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+    `;
+}
+
+// --- SEARCH VIEW ---
+function renderSearchView() {
+    const me = getCurrentUser();
+    const q = uiState.searchQuery.trim().toLowerCase();
+
+    const matchedUsers = q ? state.users.filter(u =>
+        !u.isBlocked && !me.blockedUsers.includes(u.id) &&
+        (u.name.toLowerCase().includes(q) || u.bio.toLowerCase().includes(q))
+    ) : [];
+
+    const matchedPosts = q ? state.posts.filter(p => {
+        const author = getUserById(p.authorId);
+        return author && !author.isBlocked && !me.blockedUsers.includes(author.id) && p.content.toLowerCase().includes(q);
+    }) : [];
+
+    return `
+        ${renderTopHeader('অনুসন্ধান', true)}
+        <div class="p-3.5 space-y-4">
+            <div class="card-rounded p-2 flex items-center gap-2">
+                <i data-lucide="search" class="w-5 h-5 text-slate-400 ml-2"></i>
+                <input type="text" id="search-box-input" value="${escapeHtml(uiState.searchQuery)}" oninput="handleSearchInput(this.value)" placeholder="বন্ধু বা পোস্ট খুঁজুন..." class="flex-1 py-2 text-sm focus:outline-none">
+                ${q ? `<button onclick="handleSearchInput('')" class="px-2 text-slate-400">✕</button>` : ''}
+            </div>
+
+            ${!q ? `
+                <div class="text-center py-10 text-xs text-slate-400">ব্যবহারকারীর নাম বা পোস্টের লেখা লিখে খুঁজুন।</div>
+            ` : `
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold text-slate-500 px-1">ব্যবহারকারী (${toBanglaDigits(matchedUsers.length)})</h3>
+                    ${matchedUsers.map(u => `
+                        <div onclick="navigate('profile', {userId: '${u.id}'})" class="card-rounded p-3 flex items-center gap-3 cursor-pointer">
+                            <img src="${u.avatar}" onerror="this.src='${getAvatarFallback(u.name)}'" class="w-10 h-10 rounded-full object-cover">
+                            <div>
+                                <div class="text-sm font-bold text-slate-800">${escapeHtml(u.name)}</div>
+                                <div class="text-xs text-slate-400">${escapeHtml(u.bio)}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="space-y-3">
+                    <h3 class="text-xs font-bold text-slate-500 px-1">পোস্টসমূহ (${toBanglaDigits(matchedPosts.length)})</h3>
+                    ${matchedPosts.map(p => renderPostCard(p)).join('')}
+                </div>
+            `}
+        </div>
+    `;
+}
+
+function handleSearchInput(val) {
+    uiState.searchQuery = val;
+    renderApp();
+    const input = document.getElementById('search-box-input');
+    if (input) {
+        input.focus();
+        input.setSelectionRange(val.length, val.length);
+    }
+}
+
+// --- REPORT & BLOCK SYSTEM ---
+function openReportModal(targetType, targetId, reportedUserId) {
+    openModal(`
+        <div>
+            <h3 class="text-base font-bold text-slate-800 mb-2">রিপোর্ট জমা দিন</h3>
+            <p class="text-xs text-slate-500 mb-3">অ্যাডমিন প্যানেল থেকে এটি পর্যালোচনা করা হবে।</p>
+            <form onsubmit="submitReport(event, '${targetType}', '${targetId}', '${reportedUserId}')" class="space-y-3">
+                <select id="report-reason" class="w-full p-2.5 border border-slate-200 rounded-xl text-sm">
+                    <option value="ভুয়া তথ্য বা স্প্যাম">ভুয়া তথ্য বা স্প্যাম</option>
+                    <option value="অশালীন বা আপত্তিকর বিষয়বস্তু">অশালীন বা আপত্তিকর বিষয়বস্তু</option>
+                    <option value="হয়রানি বা ঘৃণামূলক বক্তব্য">হয়রানি বা ঘৃণামূলক বক্তব্য</option>
+                    <option value="অন্যান্য">অন্যান্য</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-semibold">বাতিল</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-bold">রিপোর্ট পাঠান</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function submitReport(e, targetType, targetId, reportedUserId) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const reason = document.getElementById('report-reason').value;
+    state.reports.unshift({
+        id: 'rep_' + Date.now(),
+        reporterId: me.id,
+        targetType,
+        targetId,
+        reportedUserId,
+        reason,
+        status: 'pending'
+    });
+    saveState();
+    closeModal();
+    showToast('আপনার রিপোর্ট সফলভাবে অ্যাডমিনের কাছে পাঠানো হয়েছে।', 'success');
+}
+
+function blockUser(targetUserId) {
+    const me = getCurrentUser();
+    if (targetUserId === me.id) return;
+    if (!me.blockedUsers.includes(targetUserId)) {
+        me.blockedUsers.push(targetUserId);
+        me.friends = me.friends.filter(id => id !== targetUserId);
+        me.friendRequests = me.friendRequests.filter(id => id !== targetUserId);
+    }
+    saveState();
+    closeModal();
+    showToast('ব্যবহারকারীকে ব্লক করা হয়েছে।', 'info');
+    navigate('feed');
+}
+
+function unblockUser(targetUserId) {
+    const me = getCurrentUser();
+    me.blockedUsers = me.blockedUsers.filter(id => id !== targetUserId);
+    saveState();
+    showToast('ব্যবহারকারীকে আনব্লক করা হয়েছে।', 'success');
+    renderApp();
+}
+
+// --- MENU & SETTINGS VIEW ---
+function renderMenuView() {
+    const me = getCurrentUser();
+    const blockedProfiles = me.blockedUsers.map(id => getUserById(id)).filter(Boolean);
+
+    return `
+        ${renderTopHeader('মেনু ও সেটিংস')}
+        <div class="p-3.5 space-y-3.5">
+            <!-- Profile Shortcut Card -->
+            <div onclick="navigate('profile', {userId: '${me.id}'})" class="card-rounded p-4 flex items-center gap-3.5 cursor-pointer hover:bg-sky-50/40 transition">
+                <img src="${me.avatar}" onerror="this.src='${getAvatarFallback(me.name)}'" class="w-14 h-14 rounded-full object-cover border-2 border-[#0284C7]">
+                <div class="flex-1">
+                    <div class="flex items-center gap-1.5">
+                        <h2 class="text-base font-bold text-slate-800">${escapeHtml(me.name)}</h2>
+                        ${me.isAdmin ? `<span class="text-[10px] bg-sky-100 text-[#0284C7] px-2 py-0.5 rounded-full font-bold">অ্যাডমিন</span>` : ''}
+                    </div>
+                    <p class="text-xs text-[#0284C7] font-semibold mt-0.5">আপনার প্রোফাইল দেখুন ও সম্পাদনা করুন →</p>
+                </div>
+            </div>
+
+            <!-- Admin Panel Entry (Strictly Admin Only) -->
+            ${me.isAdmin ? `
+                <button onclick="navigate('admin')" class="w-full card-rounded p-4 bg-gradient-to-r from-[#0284C7] to-[#2563EB] text-white flex items-center justify-between shadow-md">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
+                            <i data-lucide="shield-check" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-left">
+                            <div class="text-sm font-bold">অ্যাডমিন প্যানেল</div>
+                            <div class="text-xs text-sky-100">ব্যবহারকারী, পোস্ট, রিপোর্ট ও ঘোষণা নিয়ন্ত্রণ</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+            ` : ''}
+
+            <!-- Quick Links & Cloud Sync -->
+            <div class="card-rounded divide-y divide-slate-100">
+                <button onclick="navigate('chat')" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="message-circle" class="w-5 h-5 text-[#0284C7]"></i>
+                        <span class="text-sm font-semibold text-slate-700">ব্যক্তিগত মেসেজ ও অডিও/ভিডিও কল</span>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+                <button onclick="openFirebaseSetupModal()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="cloud" class="w-5 h-5 text-[#0284C7]"></i>
+                        <div>
+                            <div class="text-sm font-semibold text-slate-700">অনলাইন ক্লাউড সিঙ্ক (Firebase)</div>
+                            <div class="text-[11px] text-slate-400">${firebaseDbUrl ? 'সংযুক্ত আছে ✓' : 'ভিন্ন ফোন থেকে একসাথে চালাতে কনফিগার করুন'}</div>
+                        </div>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                </button>
+                <button onclick="resetAllDataConfirm()" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="refresh-cw" class="w-5 h-5 text-amber-600"></i>
+                        <span class="text-sm font-semibold text-slate-700">সব ডেটা মুছে নতুনভাবে শুরু করুন</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Blocked Users -->
+            <div class="card-rounded p-4">
+                <h3 class="text-sm font-bold text-slate-800 mb-2">ব্লককৃত ব্যবহারকারী (${toBanglaDigits(blockedProfiles.length)})</h3>
+                ${blockedProfiles.length === 0 ? `
+                    <p class="text-xs text-slate-400">আপনি কাউকে ব্লক করেননি।</p>
+                ` : `
+                    <div class="space-y-2">
+                        ${blockedProfiles.map(u => `
+                            <div class="flex items-center justify-between py-1.5">
+                                <span class="text-xs font-semibold text-slate-700">${escapeHtml(u.name)}</span>
+                                <button onclick="unblockUser('${u.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-bold text-[#0284C7]">আনব্লক করুন</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `}
+            </div>
+
+            <!-- Logout & Delete Account -->
+            <div class="space-y-2.5 pt-1">
+                <button onclick="logoutUser()" class="w-full py-3 rounded-2xl bg-slate-200/80 hover:bg-slate-300/80 text-slate-800 font-bold text-sm flex items-center justify-center gap-2 transition">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>লগআউট করুন</span>
+                </button>
+                <button onclick="confirmDeleteAccount()" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm flex items-center justify-center gap-2 border border-rose-200 transition">
+                    <i data-lucide="user-x" class="w-4 h-4"></i>
+                    <span>অ্যাকাউন্ট মুছে ফেলুন</span>
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function openFirebaseSetupModal() {
+    openModal(`
+        <div>
+            <h3 class="text-base font-bold text-slate-800 mb-1">Firebase Realtime Database সংযোগ</h3>
+            <p class="text-xs text-slate-500 mb-3">ভিন্ন ভিন্ন ফোন থেকে বন্ধুদের সাথে লাইভ চ্যাট ও কল করতে আপনার ফ্রি Firebase Realtime Database URL দিন:</p>
+            <form onsubmit="saveFirebaseUrl(event)" class="space-y-3">
+                <input type="url" id="fb-url-input" value="${escapeHtml(firebaseDbUrl)}" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-xs">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">বাতিল</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] text-white text-xs font-bold">সংরক্ষণ ও সিঙ্ক</button>
+                </div>
+            </form>
+        </div>
+    `);
+}
+
+function saveFirebaseUrl(e) {
+    e.preventDefault();
+    firebaseDbUrl = document.getElementById('fb-url-input').value.trim();
+    if (firebaseDbUrl) {
+        localStorage.setItem(FIREBASE_CFG_KEY, firebaseDbUrl);
+        startFirebaseSyncLoop();
+        pushStateToFirebase(state);
+        showToast('Firebase ক্লাউড সিঙ্ক সক্রিয় হয়েছে!', 'success');
+    } else {
+        localStorage.removeItem(FIREBASE_CFG_KEY);
+        if (firebasePollTimer) clearInterval(firebasePollTimer);
+        showToast('ক্লাউড সিঙ্ক বন্ধ করা হয়েছে।', 'info');
+    }
+    closeModal();
+    renderApp();
+}
+
+function resetAllDataConfirm() {
+    openModal(`
+        <div class="text-center">
+            <h3 class="text-base font-bold text-slate-800">সব ডেটা মুছে ফেলবেন?</h3>
+            <p class="text-xs text-slate-500 mt-1.5 mb-4">এতে সব অ্যাকাউন্ট, পোস্ট এবং মেসেজ মুছে গিয়ে অ্যাপটি একদম নতুন অবস্থায় ফিরে যাবে।</p>
+            <div class="flex gap-2">
+                <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">না</button>
+                <button onclick="executeResetAllData()" class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-bold">হ্যাঁ, মুছে ফেলুন</button>
+            </div>
+        </div>
+    `);
+}
+
+function executeResetAllData() {
+    localStorage.removeItem(STORAGE_KEY);
+    state = createEmptyState();
+    saveState(state, true);
+    closeModal();
+    showToast('সব ডেটা পরিষ্কার করা হয়েছে।', 'info');
+    renderApp();
+}
+
+function confirmDeleteAccount() {
+    openModal(`
+        <div class="text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-2">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">আপনি কি নিশ্চিত?</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-4">অ্যাকাউন্ট মুছে ফেললে আপনার প্রোফাইল ও সকল পোস্ট স্থায়ীভাবে মুছে যাবে।</p>
+            <div class="flex gap-2">
+                <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">বাতিল</button>
+                <button onclick="deleteMyAccount()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold">স্থায়ীভাবে মুছুন</button>
+            </div>
+        </div>
+    `);
+}
+
+function deleteMyAccount() {
+    const me = getCurrentUser();
+    if (!me) return;
+    const myId = me.id;
+    state.users = state.users.filter(u => u.id !== myId);
+    state.users.forEach(u => {
+        u.friends = (u.friends || []).filter(id => id !== myId);
+        u.friendRequests = (u.friendRequests || []).filter(id => id !== myId);
+        u.blockedUsers = (u.blockedUsers || []).filter(id => id !== myId);
+    });
+    state.posts = state.posts.filter(p => p.authorId !== myId);
+    state.messages = state.messages.filter(m => m.senderId !== myId && m.receiverId !== myId);
+    state.currentUserId = null;
+    saveState();
+    closeModal();
+    showToast('আপনার অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।', 'info');
+    renderApp();
+}
+
+// --- ADMIN PANEL (ONLY FOR ADMINS) ---
+function renderAdminView() {
+    const me = getCurrentUser();
+    if (!me || !me.isAdmin) {
+        return `
+            ${renderTopHeader('অ্যাডমিন প্যানেল', true)}
+            <div class="p-8 text-center">
+                <p class="text-rose-600 font-bold text-sm">প্রবেশাধিকার সংরক্ষিত! শুধুমাত্র অ্যাডমিন এই প্যানেল ব্যবহার করতে পারবেন।</p>
+            </div>
+        `;
+    }
+
+    const pendingReports = state.reports.filter(r => r.status === 'pending');
+
+    return `
+        ${renderTopHeader('অ্যাডমিন প্যানেল', true)}
+        <div class="p-3.5 space-y-4">
+            <!-- Sub Navigation -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                ${[
+                    { id: 'overview', label: 'ড্যাশবোর্ড' },
+                    { id: 'users', label: `ব্যবহারকারী (${toBanglaDigits(state.users.length)})` },
+                    { id: 'posts', label: `পোস্ট (${toBanglaDigits(state.posts.length)})` },
+                    { id: 'reports', label: `রিপোর্ট (${toBanglaDigits(pendingReports.length)})` }
+                ].map(t => `
+                    <button onclick="uiState.adminSubTab = '${t.id}'; renderApp();" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${uiState.adminSubTab === t.id ? 'bg-[#0284C7] text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'}">
+                        ${t.label}
+                    </button>
+                `).join('')}
+            </div>
+
+            ${uiState.adminSubTab === 'overview' ? `
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="card-rounded p-4">
+                        <div class="text-xs text-slate-500">মোট ব্যবহারকারী</div>
+                        <div class="text-2xl font-bold text-[#0284C7] mt-1">${toBanglaDigits(state.users.length)}</div>
+                    </div>
+                    <div class="card-rounded p-4">
+                        <div class="text-xs text-slate-500">মোট পোস্ট</div>
+                        <div class="text-2xl font-bold text-emerald-600 mt-1">${toBanglaDigits(state.posts.length)}</div>
+                    </div>
+                    <div class="card-rounded p-4">
+                        <div class="text-xs text-slate-500">অমীমাংসিত রিপোর্ট</div>
+                        <div class="text-2xl font-bold text-amber-600 mt-1">${toBanglaDigits(pendingReports.length)}</div>
+                    </div>
+                    <div class="card-rounded p-4">
+                        <div class="text-xs text-slate-500">ব্লককৃত অ্যাকাউন্ট</div>
+                        <div class="text-2xl font-bold text-rose-600 mt-1">${toBanglaDigits(state.users.filter(u => u.isBlocked).length)}</div>
+                    </div>
+                </div>
+
+                <!-- Pinned Announcement Manager -->
+                <div class="card-rounded p-4">
+                    <h3 class="text-sm font-bold text-slate-800 mb-2 flex items-center gap-2">
+                        <i data-lucide="megaphone" class="w-4 h-4 text-[#0284C7]"></i>
+                        <span>ফিডের শীর্ষে জরুরি ঘোষণা দিন</span>
+                    </h3>
+                    <form onsubmit="updateAdminAnnouncement(event)" class="space-y-2.5">
+                        <textarea id="admin-announcement-input" rows="3" placeholder="সকল ব্যবহারকারীর জন্য ঘোষণা লিখুন..." class="w-full p-3 border border-slate-200 rounded-xl text-sm">${escapeHtml(state.announcement ? state.announcement.text : '')}</textarea>
+                        <div class="flex gap-2">
+                            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] text-white text-xs font-bold">ঘোষণা প্রকাশ করুন</button>
+                            ${state.announcement && state.announcement.text ? `
+                                <button type="button" onclick="clearAdminAnnouncement()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">মুছুন</button>
+                            ` : ''}
+                        </div>
+                    </form>
+                </div>
+            ` : ''}
+
+            ${uiState.adminSubTab === 'users' ? `
+                <div class="card-rounded divide-y divide-slate-100">
+                    ${state.users.map(u => `
+                        <div class="p-3.5 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img src="${u.avatar}" onerror="this.src='${getAvatarFallback(u.name)}'" class="w-10 h-10 rounded-full object-cover">
+                                <div class="truncate">
+                                    <div class="text-sm font-bold text-slate-800 truncate">${escapeHtml(u.name)} ${u.isAdmin ? '🛡️' : ''}</div>
+                                    <div class="text-[11px] text-slate-400 truncate">${escapeHtml(u.email)}</div>
+                                </div>
+                            </div>
+                            ${u.id !== me.id ? `
+                                <button onclick="adminToggleBlockUser('${u.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${u.isBlocked ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}">
+                                    ${u.isBlocked ? 'আনব্লক করুন' : 'ব্লক করুন'}
+                                </button>
+                            ` : `<span class="text-xs text-slate-400 font-semibold">আপনি</span>`}
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
+
+            ${uiState.adminSubTab === 'posts' ? `
+                <div class="space-y-3">
+                    ${state.posts.length === 0 ? `<div class="card-rounded p-6 text-center text-xs text-slate-400">কোনো পোস্ট নেই।</div>` : state.posts.map(p => {
+                        const author = getUserById(p.authorId);
+                        return `
+                            <div class="card-rounded p-3.5">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-bold text-[#0284C7]">${author ? escapeHtml(author.name) : 'অজানা'}</span>
+                                    <button onclick="deletePost('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">পোস্ট মুছুন</button>
+                                </div>
+                                <p class="text-xs text-slate-700 line-clamp-2">${escapeHtml(p.content)}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            ` : ''}
+
+            ${uiState.adminSubTab === 'reports' ? `
+                <div class="space-y-3">
+                    ${state.reports.length === 0 ? `<div class="card-rounded p-6 text-center text-xs text-slate-400">কোনো রিপোর্ট জমা পড়েনি।</div>` : state.reports.map(r => {
+                        const reporter = getUserById(r.reporterId);
+                        const reportedUser = getUserById(r.reportedUserId);
+                        return `
+                            <div class="card-rounded p-3.5 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">${escapeHtml(r.reason)}</span>
+                                    <span class="text-[11px] font-bold ${r.status === 'pending' ? 'text-rose-600' : 'text-emerald-600'}">
+                                        ${r.status === 'pending' ? 'অপেক্ষমাণ' : 'সমাধানকৃত'}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-600">
+                                    রিপোর্টকারী: <strong>${reporter ? escapeHtml(reporter.name) : 'অজানা'}</strong> • অভিযুক্ত: <strong>${reportedUser ? escapeHtml(reportedUser.name) : 'অজানা'}</strong>
+                                </p>
+                                ${r.status === 'pending' ? `
+                                    <div class="flex gap-2 pt-1">
+                                        ${r.targetType === 'post' ? `<button onclick="adminResolveReport('${r.id}', 'delete_post')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">পোস্ট মুছুন</button>` : ''}
+                                        <button onclick="adminResolveReport('${r.id}', 'block_user')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-bold">ইউজার ব্লক</button>
+                                        <button onclick="adminResolveReport('${r.id}', 'dismiss')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">বাতিল</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            ` : ''}
+        </div>
+    `;
+}
+
+function updateAdminAnnouncement(e) {
+    e.preventDefault();
+    const me = getCurrentUser();
+    const text = document.getElementById('admin-announcement-input').value.trim();
+    state.announcement = {
+        text,
+        authorName: me.name,
+        updatedAt: 'এইমাত্র'
+    };
+    saveState();
+    showToast('জরুরি ঘোষণা ফিডের শীর্ষে প্রকাশ করা হয়েছে!', 'success');
+    renderApp();
+}
+
+function clearAdminAnnouncement() {
+    state.announcement = { text: '', authorName: '', updatedAt: '' };
+    saveState();
+    showToast('ঘোষণা সরিয়ে ফেলা হয়েছে।', 'info');
+    renderApp();
+}
+
+function adminToggleBlockUser(userId) {
+    const user = getUserById(userId);
+    if (!user) return;
+    user.isBlocked = !user.isBlocked;
+    saveState();
+    showToast(user.isBlocked ? `${user.name}-কে ব্লক করা হয়েছে।` : `${user.name}-কে আনব্লক করা হয়েছে।`, 'info');
+    renderApp();
+}
+
+function adminResolveReport(reportId, action) {
+    const report = state.reports.find(r => r.id === reportId);
+    if (!report) return;
+    if (action === 'delete_post') {
+        state.posts = state.posts.filter(p => p.id !== report.targetId);
+    } else if (action === 'block_user') {
+        const targetUser = getUserById(report.reportedUserId);
+        if (targetUser) targetUser.isBlocked = true;
+    }
+    report.status = 'resolved';
+    saveState();
+    showToast('রিপোর্টের ব্যবস্থা নেওয়া হয়েছে।', 'success');
+    renderApp();
+}
+
+// --- MAIN APP RENDERER ---
+function renderApp() {
+    const me = getCurrentUser();
+    if (!me) {
+        renderAuthScreen();
+        lucide.createIcons();
+        return;
+    }
+
+    const bottomNav = document.getElementById('bottom-nav');
+    bottomNav.classList.remove('hidden');
+
+    const main = document.getElementById('main-content');
+    main.className = 'flex-1 flex flex-col pb-20';
+
+    const reqCount = me.friendRequests.filter(id => getUserById(id) && !getUserById(id).isBlocked).length;
+    const unreadNotifs = state.notifications.filter(n => n.userId === me.id && !n.read).length;
+
+    const badgeFriends = document.getElementById('badge-friends');
+    const badgeNotif = document.getElementById('badge-notif');
+
+    if (reqCount > 0) {
+        badgeFriends.textContent = toBanglaDigits(reqCount);
+        badgeFriends.classList.remove('hidden');
+    } else {
+        badgeFriends.classList.add('hidden');
+    }
+
+    if (unreadNotifs > 0) {
+        badgeNotif.textContent = toBanglaDigits(unreadNotifs);
+        badgeNotif.classList.remove('hidden');
+    } else {
+        badgeNotif.classList.add('hidden');
+    }
+
+    ['feed', 'friends', 'notifications', 'menu'].forEach(tabName => {
+        const btn = document.getElementById(`nav-${tabName}`);
+        if (btn) {
+            if (uiState.tab === tabName) {
+                btn.classList.remove('text-slate-500');
+                btn.classList.add('text-[#0284C7]');
+            } else {
+                btn.classList.remove('text-[#0284C7]');
+                btn.classList.add('text-slate-500');
+            }
+        }
+    });
+
+    switch (uiState.tab) {
+        case 'feed':
+            main.innerHTML = renderFeedView();
+            break;
+        case 'friends':
+            main.innerHTML = renderFriendsView();
+            break;
+        case 'notifications':
+            main.innerHTML = renderNotificationsView();
+            break;
+        case 'menu':
+            main.innerHTML = renderMenuView();
+            break;
+        case 'profile':
+            main.innerHTML = renderProfileView();
+            break;
+        case 'chat':
+            main.innerHTML = renderChatView();
+            break;
+        case 'search':
+            main.innerHTML = renderSearchView();
+            break;
+        case 'admin':
+            main.innerHTML = renderAdminView();
+            break;
+        default:
+            main.innerHTML = renderFeedView();
+    }
+
+    lucide.createIcons();
+}
+
+// Initialize on Window Load
+window.onload = function() {
+    if (firebaseDbUrl) {
+        startFirebaseSyncLoop();
+    }
+    checkIncomingCallSignals();
+    renderApp();
+    renderCallOverlay();
+};
+</script>
+</body>
+</html>
